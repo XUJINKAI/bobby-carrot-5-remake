@@ -226,13 +226,21 @@ function checkRepositoryStructure() {
 
   const listed = spawnSync(
     "git",
-    ["ls-files", "--cached", "--others", "--exclude-standard"],
+    ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
     { cwd: root, encoding: "utf8" },
   );
   if (listed.status !== 0) {
     throw new Error(`无法扫描仓库文件：${listed.stderr.trim()}`);
   }
-  for (const relative of listed.stdout.split(/\r?\n/).filter(Boolean)) {
+  const pathsByName = new Map();
+  for (const relative of listed.stdout.split("\0").filter(Boolean)) {
+    const key = relative.normalize("NFD").toLowerCase();
+    const previous = pathsByName.get(key);
+    if (previous && previous !== relative) {
+      errors.push(`${previous} 与 ${relative} 在忽略大小写的文件系统上路径冲突`);
+    }
+    pathsByName.set(key, relative);
+
     if (
       /\.test\.(?:mjs|ts)$/.test(relative) &&
       !relative.startsWith("tests/")

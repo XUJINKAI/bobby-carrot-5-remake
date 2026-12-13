@@ -43,6 +43,16 @@ python3 original/reverse-engineering/scripts/diff-runtime-variants.py
 Base 与 UP01。CFR 可通过 `--cfr <path>` 显式提供；`--download-cfr` 只把固定的
 0.152 版本下载到 `tmp/original-reverse/`。
 
+## 字段引用报告
+
+`trace-state-fields.py` 在 `notes/state-traces/` 中按 `NNN-符号.md` 保存报告。
+前三位数字是固定的报告编号，与 Java 字段顺序及字节码偏移量无关。
+例如 `011-an.md` 和 `028-aN.md` 分别记录 `a.an` 和 `a.aN`，在忽略大小写的文件系统上也能同时保存。
+检索和报告标题均沿用原始符号的大小写。
+
+新增字段时，在脚本的 `reports` 中为它分配下一个未使用的编号，保留已有编号。
+重新生成后，检查 Git 差异，确认已有报告的路径稳定。
+
 ## 边界
 
 1. 官方 JAR 始终作为只读输入；反编译脚本会比较处理前后的 SHA-256。
