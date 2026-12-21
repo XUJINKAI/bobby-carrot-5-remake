@@ -40,6 +40,10 @@ export function contentType(file) {
       return "image/png";
     case ".mid":
       return "audio/midi";
+    case ".ogg":
+      return "audio/ogg";
+    case ".woff2":
+      return "font/woff2";
     case ".svg":
       return "image/svg+xml";
     case ".xml":
