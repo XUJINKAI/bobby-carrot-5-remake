@@ -56,6 +56,9 @@ run(binCommand("vue-tsc"), ["-b", "--force"], {
   cwd: path.join(root, "web"),
 });
 run(binCommand("vite"), ["build"], { cwd: path.join(root, "web") });
+run(binCommand("vite"), ["build", "--config", "vite.offline.config.ts"], {
+  cwd: path.join(root, "web"),
+});
 run(binCommand("vite"), ["build", "--config", "vite.home-prerender.config.ts"], {
   cwd: path.join(root, "web"),
 });
@@ -70,8 +73,11 @@ copyTree(path.join(root, "editor/dist"), path.join(dist, "editor"));
 copyTree(generatedAssets, path.join(dist, "assets"));
 
 const { generateSeoArtifacts } = await import("./seo.mjs");
-generateSeoArtifacts();
+const shell = fs.readFileSync(path.join(dist, "index.html"), "utf8");
+const routes = generateSeoArtifacts();
 const { prerenderHomePages } = await import("./home-prerender.mjs");
 await prerenderHomePages();
+const { generateOfflineArtifacts } = await import("./offline.mjs");
+generateOfflineArtifacts(dist, shell, routes);
 
 console.log("Build complete: dist");

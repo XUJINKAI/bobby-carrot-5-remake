@@ -75,6 +75,12 @@ Web 使用同一套 SPA bundle。首页 `/` 为中文，`/en` 为英文；构建
 
 Vercel 对 `/app/` 下带内容哈希的 JavaScript、CSS 与字体资源发送一年期 immutable 缓存头；HTML route shell 与路径稳定的 `/assets/` 内容继续按部署平台的更新策略获取。构建门禁会检查 Web 入口 chunk 不超过 500 kB。
 
+首页预渲染完成后，`tools/pipeline/offline.mjs` 按正式 discovery、Web 构建产物和
+SEO 路由生成 `dist/offline/manifest.json`。每项记录站点内路径、响应类型、原始字节数
+与 SHA-256。两个首页保留最终 HTML，其余已发布路径（含历史路径）共享 Vite 生成的
+`offline/shell.html`。清单中的版本取自资源与路由内容，`offline/version.json`
+单独记录版本、构建时间和清单全文的 SHA-256。
+
 以下目录均为生成物，不提交 Git：
 
 ```text

@@ -66,7 +66,7 @@ export async function verifySettingsPage(cdp, sessionId) {
     snapshot.draftHeight < 350 ||
     !snapshot.draft.includes('"campaign"')
   ) {
-    throw new Error("Settings save management did not derive tabs from storage");
+    throw new Error(`设置页存档标签或编辑区异常：${JSON.stringify(snapshot)}`);
   }
 
   await cdp.evaluate(

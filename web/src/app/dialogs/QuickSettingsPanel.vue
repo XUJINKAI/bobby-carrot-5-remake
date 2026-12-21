@@ -6,6 +6,7 @@ import type { MusicMode } from "../settings/globalPreferences.js";
 import type { GlobalSettingsState } from "../settings/useGlobalSettings.js";
 import AppIcon from "../../shared/icons/AppIcon.vue";
 import { MAX_AUDIO_VOLUME_PERCENT } from "../../storage/contracts.js";
+import { isOffline, hasUpdate } from "../../offline/status.js";
 
 defineProps<{ state: GlobalSettingsState }>();
 const emit = defineEmits<{
@@ -105,8 +106,15 @@ function numberValue(event: Event): number {
       <output>{{ state.volume }}%</output>
     </label>
 
+    <div class="quick-settings-row">
+      <span class="quick-settings-label">{{ webT("settings.mode") }}</span>
+      <span class="quick-mode">
+        {{ webT(isOffline ? "settings.offline" : "settings.online") }}
+        <strong v-if="hasUpdate">{{ webT("settings.available") }}</strong>
+      </span>
+    </div>
     <button type="button" class="quick-settings-more" @click="emit('moreSettings')">
-      <span>{{ webT('settings.more') }}</span>
+      <span>{{ webT(hasUpdate ? "settings.viewUpdate" : "settings.more") }}</span>
       <AppIcon name="next" />
     </button>
   </aside>
@@ -115,6 +123,8 @@ function numberValue(event: Event): number {
 <style scoped>
 .quick-settings-panel {
   width: min(430px, calc(100vw - 24px));
+  max-height: 100%;
+  overflow-y: auto;
   display: grid;
   gap: 4px;
   padding: 12px;
@@ -123,6 +133,16 @@ function numberValue(event: Event): number {
   background: var(--bc-panel);
   color: var(--bc-text);
   box-shadow: var(--bc-panel-shadow);
+}
+
+.quick-mode {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+}
+
+.quick-mode strong {
+  color: var(--bc-highlight);
 }
 
 .quick-settings-row {

@@ -4,6 +4,7 @@ import {
   type AdventureSave,
 } from "@bobby/adventure";
 import { computed, nextTick, ref } from "vue";
+import OfflineSettings from "./OfflineSettings.vue";
 import type { MapCollectionSummary } from "../../services/catalog/catalog.js";
 import {
   localizedText,
@@ -171,11 +172,10 @@ function requireActiveTab(): SaveManagementTab {
 
 <template>
   <section class="settings-page">
+    <h1>{{ webT("shell.settings") }}</h1>
+    <OfflineSettings />
     <header class="settings-page-header">
-      <div>
-        <p class="settings-page-eyebrow">SETTINGS</p>
-        <h1>{{ webT("settings.saveTitle") }}</h1>
-      </div>
+      <h2>{{ webT("settings.saveTitle") }}</h2>
       <p>{{ webT("settings.saveDescription") }}</p>
     </header>
 
@@ -212,7 +212,7 @@ function requireActiveTab(): SaveManagementTab {
       >
         <header>
           <div>
-            <h2>{{ tabLabel(activeTab) }}</h2>
+            <h3>{{ tabLabel(activeTab) }}</h3>
             <p>{{ description(activeTab) }}</p>
           </div>
           <span class="save-summary">{{ summary(activeTab) }}</span>
@@ -258,9 +258,10 @@ function requireActiveTab(): SaveManagementTab {
   border-bottom: 1px solid var(--bc-panel-border);
 }
 
-.settings-page-header h1,
+.settings-page h1,
+.settings-page-header h2,
 .settings-page-header p,
-.save-management-card h2,
+.save-management-card h3,
 .save-management-card p,
 .save-management-empty h2,
 .save-management-empty p {
@@ -273,12 +274,8 @@ function requireActiveTab(): SaveManagementTab {
   text-align: right;
 }
 
-.settings-page-eyebrow {
-  margin-bottom: 6px !important;
-  color: var(--bc-active);
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
+.settings-page-header h2 {
+  font-size: 1.2rem;
 }
 
 .save-management {

@@ -2,6 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { root } from "../../../tools/lib/fs.mjs";
+import { verifyOfflineBuild } from "./offline.mjs";
+
+test("离线清单覆盖正式资源、预渲染首页和全部公开路径", verifyOfflineBuild);
 
 test("production build 保持最终产物合同", () => {
   for (const file of [
