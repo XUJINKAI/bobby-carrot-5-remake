@@ -13,7 +13,8 @@ if (group === "original") {
 } else if (group === "schema") {
   if (action === "examples") {
     // Storage 示例通过 Adventure 的正式 parser 生成，避免手写镜像漂移。
-    run(tscCommand(), ["-b", "model", "adventure", "--force"]);
+    // 并行测试也在读取这些包，复用已就绪的编译产物。
+    run(tscCommand(), ["-b", "model", "adventure"]);
     run(process.execPath, ["tools/schema/examples.mjs", ...process.argv.slice(4)]);
   } else throw new Error("用法：node tools/cli.mjs schema examples [entity-type]");
 } else if (group === "assets") {

@@ -28,7 +28,7 @@ if (action === "extract") {
   const { inspectOriginal } = await import("./commands/inspect.mjs");
   inspectOriginal({ showAll: actionArgs.includes("--all") });
 } else if (action === "patch") {
-  run(tscCommand(), ["-b", "model", "--force"]);
+  buildModel();
   if (!fs.existsSync(path.join(root, "tmp/assets/bc5/adapted/catalog.json"))) {
     const [{ extractOriginal }, { decodeOriginal }] = await Promise.all([
       import("./archive/extract.mjs"),
