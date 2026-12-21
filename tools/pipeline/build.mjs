@@ -56,6 +56,9 @@ run(binCommand("vue-tsc"), ["-b", "--force"], {
   cwd: path.join(root, "web"),
 });
 run(binCommand("vite"), ["build"], { cwd: path.join(root, "web") });
+run(binCommand("vite"), ["build", "--config", "vite.offline.config.ts"], {
+  cwd: path.join(root, "web"),
+});
 run(binCommand("vite"), ["build", "--config", "vite.home-prerender.config.ts"], {
   cwd: path.join(root, "web"),
 });

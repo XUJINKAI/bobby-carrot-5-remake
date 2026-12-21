@@ -9,6 +9,7 @@ const read = (relative) => fs.readFileSync(path.join(dist, relative));
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 export function verifyOfflineBuild() {
+  assert.ok(read("sw.js").length > 0);
   const version = JSON.parse(read("offline/version.json"));
   const raw = read("offline/manifest.json");
   assert.equal(hash(raw), version.manifestHash);
