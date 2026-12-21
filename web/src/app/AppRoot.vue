@@ -3,6 +3,7 @@ import { WEB_SHORTCUTS, matchesShortcut } from "./keyboard/shortcuts.js";
 import type { AudioRuntime } from "@bobby/engine";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useGlobalSettings } from "./settings/useGlobalSettings.js";
+import { watchOfflineStatus } from "../offline/status.js";
 import { localizeGlobalActions, musicActionIcon } from "./pageChrome.js";
 import GlobalDialogLayer from "./dialogs/GlobalDialogLayer.vue";
 import QuickSettingsPanel from "./dialogs/QuickSettingsPanel.vue";
@@ -193,12 +194,15 @@ watch(
 
 defineExpose({ openSettings });
 let disposeGlobalKeyboard: (() => void) | null = null;
+let disposeOffline: (() => void) | undefined;
 onBeforeUnmount(() => {
+  disposeOffline?.();
   helpScope?.dispose();
   disposeMusicInteraction();
   disposeGlobalKeyboard?.();
 });
 onMounted(() => {
+  disposeOffline = watchOfflineStatus();
   const scope = keyboard.runtime.register({
     layer: "global",
     modifiers: "any",

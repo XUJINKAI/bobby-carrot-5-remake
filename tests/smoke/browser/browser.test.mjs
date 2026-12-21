@@ -14,6 +14,7 @@ import {
 } from "./cases/map-status.mjs";
 import { runEmbedHudSmoke } from "./cases/embed-hud.mjs";
 import { runHomePrerenderSmoke } from "./cases/home-prerender.mjs";
+import { runOfflineSmoke } from "./cases/offline.mjs";
 import { runOgPreviewSmoke } from "./cases/og-preview.mjs";
 import {
   runStandaloneEmbedSmoke,
@@ -369,6 +370,7 @@ try {
   await expectStatus(`${origin}/engine/missing.js`, 404, "text/plain");
   await expectStatus(`${origin}/model/missing`, 404, "text/plain");
   await expectStatus(`${origin}/adventure/missing.js`, 404, "text/plain");
+  await runOfflineSmoke(browserRuntime.cdp);
   // Source regression 原本就在同一浏览器环境内连续验证状态流转，因此整组共用
   // 一个隔离 context；production smoke 的每次 runBrowserEval 则各自创建 context。
   const sourceContext = await createBrowserContext(browserRuntime.cdp);

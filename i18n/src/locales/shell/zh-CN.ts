@@ -1,4 +1,9 @@
 const catalog = {
+  "settings.mode": "运行模式",
+  "settings.offline": "离线",
+  "settings.online": "在线",
+  "settings.available": "有可用更新",
+  "settings.viewUpdate": "查看更新",
   "brand.name": "兔子波比5重制版",
   "shell.music": "音乐",
   "shell.languageTarget": "English",

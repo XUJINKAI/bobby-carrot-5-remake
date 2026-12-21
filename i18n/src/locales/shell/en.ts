@@ -1,6 +1,11 @@
 import type { ShellTranslationKey } from "./zh-CN.js";
 
 const catalog = {
+  "settings.mode": "Play mode",
+  "settings.offline": "Offline",
+  "settings.online": "Online",
+  "settings.available": "Update available",
+  "settings.viewUpdate": "View update",
   "brand.name": "Bobby Carrot 5 Remake",
   "shell.music": "Music",
   "shell.languageTarget": "中文",

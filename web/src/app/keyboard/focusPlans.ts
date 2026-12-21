@@ -31,6 +31,7 @@ export const PAGE_FOCUS_PLANS = {
     initial: ".home-mode-card",
     groups: [
       { id: "modes", selector: ".home-mode-card, .home-embed-link", tab: "group", arrows: "vertical" },
+      { id: "update", selector: ".home-update", tab: "each" },
       { id: "demo", selector: ".home-demo-panel canvas", tab: "each" },
     ],
   },
@@ -66,8 +67,10 @@ export const PAGE_FOCUS_PLANS = {
     ],
   },
   settings: {
-    initial: "[role='tab'][aria-selected='true']",
+    initial: ".offline-settings [aria-checked='true']:enabled, [role='tab'][aria-selected='true']",
     groups: [
+      { id: "mode", selector: ".offline-settings [role='radio']", tab: "group", arrows: "horizontal" },
+      { id: "offline", selector: ".offline-settings .actions button", tab: "each" },
       { id: "tabs", selector: "[role='tab']", tab: "group", arrows: "horizontal" },
       forms,
       { id: "exchange", selector: ".data-exchange-panel button", tab: "each" },

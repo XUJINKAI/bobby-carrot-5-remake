@@ -10,6 +10,7 @@ import HomeDemo from "./HomeDemo.vue";
 import HomeModeMenu from "./HomeModeMenu.vue";
 import ProjectIntro from "./ProjectIntro.vue";
 import { webT } from "../../i18n/webI18n.js";
+import { hasUpdate } from "../../offline/status.js";
 
 defineProps<{
   state: HomeViewState;
@@ -25,6 +26,7 @@ const emit = defineEmits<{
 }>();
 
 const page = ref<HTMLElement | null>(null);
+const mounted = ref(false);
 const theme = ref<WebTheme>("bobby");
 let scrollRegion: HTMLElement | null = null;
 let fadeFrame = 0;
@@ -47,6 +49,7 @@ function scheduleStarfieldFade(): void {
 }
 
 onMounted(() => {
+  mounted.value = true;
   theme.value = getWebTheme();
   scrollRegion = page.value?.closest<HTMLElement>(".app-scroll-region") ?? null;
   scrollRegion?.addEventListener("scroll", scheduleStarfieldFade, { passive: true });
@@ -85,6 +88,14 @@ onBeforeUnmount(() => {
               <p class="home-import-feedback" aria-live="polite">
                 {{ state.importFeedback }}
               </p>
+              <button
+                v-if="mounted && hasUpdate"
+                class="home-update ghost-btn"
+                type="button"
+                @click="emit('navigate', '/settings')"
+              >
+                {{ webT("settings.available") }} · {{ webT("settings.viewUpdate") }}
+              </button>
             </HomeModeMenu>
           </div>
         </div>
@@ -198,6 +209,12 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: start center;
   padding-top: var(--home-hero-right-top);
+}
+
+.home-update {
+  width: 100%;
+  min-height: 42px;
+  color: var(--bc-highlight);
 }
 
 .home-import-feedback {
