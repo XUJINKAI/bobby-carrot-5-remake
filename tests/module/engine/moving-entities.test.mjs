@@ -284,9 +284,10 @@ test("Leaf 被 Tide 堵塞的等待时间不影响 Bobby 抵达时的交接", ()
 
   world.update({ tick: 0, stepMs: 1 });
   for (let tick = 1; tick <= 5; tick += 1)
-    world.update({ tick, stepMs: MOVEMENT.cloud.cellMs });
+    world.update({ tick, stepMs: MOVEMENT.leaf.normal.cellMs });
+  const waitingId = world.actions.active[0].id;
   assert.ok(
-    world.actions.active[0].state.elapsedMs > MOVEMENT.cloud.cellMs,
+    world.actions.active[0].state.elapsedMs > MOVEMENT.leaf.normal.cellMs,
     "应先覆盖 Tide 受阻时保留 Action 并累计 deadline 的场景",
   );
 
@@ -307,6 +308,7 @@ test("Leaf 被 Tide 堵塞的等待时间不影响 Bobby 抵达时的交接", ()
     true,
   );
   assert.deepEqual(world.entity(leaf.id).anchor, { x: 2, y: 1 });
+  assert.deepEqual(world.actions.active.map((action) => action.id), [waitingId]);
   assert.ok(
     world.actions.active[0].state.elapsedMs <= 1,
     "抵达 marker 应按 handoff deadline 重置，不保留堵塞期间的累积时间",

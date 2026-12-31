@@ -77,6 +77,7 @@ Novoban 和 LOMA 的 XSB 地图由 `tools/assets/pushbox/xsb.mjs` 转换。地�
 - [机关综合图](../custom-maps/engine-lab/00-intro.json) 中的传送门与推箱子
 - [加速传送](../tests/fixtures/movement/speed-portal.json) 的蓝门接滑冰、橙门接冰块
 - [加速起飞](../tests/fixtures/movement/speed-flight.json) 的旋风、冰面和反向加速板
+- [加速登叶](../tests/fixtures/movement/speed-leaf.json) 的滑冰登叶、水流转向和紧邻岸边的停靠
 
 `npm run verify` 包含[组合移动测试](../tests/entity/movement-maps.test.mjs)，在 30、60、120 Hz 下
-按实际输入运行加速传送和加速起飞两张图，检查停点、撞击和通关结果。
+按实际输入运行加速传送、加速起飞和加速登叶三张图，检查停点、撞击、搭乘同步和通关结果。

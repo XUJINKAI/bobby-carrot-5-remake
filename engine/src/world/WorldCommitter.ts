@@ -296,15 +296,17 @@ export class WorldCommitter {
           break;
         }
         case "cancel-action": {
+          const actionId = this.actions.resolveTarget(command.target);
+          if (actionId === undefined) break;
           rollback.captureActions();
           const cancellationQueue = new CommandQueue();
-          const cancelled = this.actions.cancel(command.actionId, {
+          const cancelled = this.actions.cancel(actionId, {
             query: this.query,
             commands: cancellationQueue,
             reason: command.reason,
           });
           if (cancelled)
-            recordCancelledActions([command.actionId], command.reason);
+            recordCancelledActions([actionId], command.reason);
           appendCancellationCommands(index, cancellationQueue);
           break;
         }

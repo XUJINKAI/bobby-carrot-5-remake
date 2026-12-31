@@ -5,6 +5,7 @@ import type {
   RuntimeActionSpec,
 } from "../../world/action/RuntimeAction.js";
 import type { BehaviorContext } from "../../world/behavior/Behavior.js";
+import type { WorldCommandApi } from "../../world/behavior/CommandQueue.js";
 import type { EntityId } from "../../world/entity/EntityInstance.js";
 import type { MoveCause } from "../../world/movement/WorldIntent.js";
 import {
@@ -42,6 +43,10 @@ type BobbyMovementState = {
   exit: ExitStep | null;
   cadenceCarryMs: number;
 };
+
+export function stopBobbyMovement(commands: WorldCommandApi, ownerEntityId: EntityId): void {
+  commands.cancelAction({ ownerEntityId, kind: BOBBY_MOVEMENT });
+}
 
 export function enterGroundSurface({
   actor, self, direction, movement, query, commands,

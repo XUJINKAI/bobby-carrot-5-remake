@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { parseLevelMap } from "@bobby/model";
 import { GameplaySession } from "../../engine/dist/core/GameplaySession.js";
+import { validateLevelPlayability } from "../../engine/dist/public.js";
 
 function readMap(name) {
   const url = new URL(`../fixtures/movement/${name}.json`, import.meta.url);
@@ -11,6 +12,7 @@ function readMap(name) {
 
 // 每个方向只点按一次，等机关交还控制权再输入下一步。
 function play(level, hz) {
+  assert.deepEqual(validateLevelPlayability(level), []);
   const session = new GameplaySession({ timing: { worldHz: hz } });
   session.loadLevel(level);
   const { world } = session;
@@ -25,6 +27,12 @@ function play(level, hz) {
       events.push(...result.events.map((event) => event.type));
       for (const motion of result.motions) {
         if (motion.cause.type === "forced") motions.push(motion.cause.mechanism);
+        if (motion.cause.type !== "forced" || motion.cause.mechanism !== "leaf") continue;
+        const passenger = result.motions.find((item) => item.entityId === actor.id);
+        assert.deepEqual(passenger.cause, { type: "carry", carrierId: motion.entityId });
+        assert.deepEqual(passenger.to, motion.to);
+        assert.equal(passenger.durationMs, motion.durationMs);
+        assert.equal(world.entity(actor.id).state?.speedBoost, undefined);
       }
       if (world.completed || !world.isInputBlockedFor(actor.id)) {
         const { anchor, state } = world.entity(actor.id);
@@ -37,6 +45,31 @@ function play(level, hz) {
 }
 
 for (const hz of [30, 60, 120]) {
+  test(`加速滑冰登叶后随水流转向，靠岸后手动下叶（${hz}Hz）`, () => {
+    const press = play(readMap("speed-leaf"), hz);
+    const drift = press("up");
+    assert.deepEqual(drift.motions, ["speed", "ice", "leaf", "leaf", "leaf", "leaf"]);
+    assert.deepEqual(drift.anchor, { x: 5, y: 1 });
+    assert.deepEqual(drift.events, []);
+    assert.equal(press("right").completed, true);
+  });
+
+  test(`加速登叶后前方就是岸，停在叶上等下一次输入（${hz}Hz）`, () => {
+    for (const upstream of [false, true]) {
+      const level = readMap("speed-leaf");
+      if (upstream) {
+        const water = level.entities.findIndex((e) => e.type === "water" && e.y === 2);
+        level.entities[water] = { type: "tide", x: 1, y: 2, direction: "left" };
+      }
+      const press = play(level, hz);
+      const stop = press("down");
+      assert.deepEqual(stop.motions, ["speed"]);
+      assert.deepEqual(stop.anchor, { x: 1, y: 2 });
+      assert.deepEqual(stop.events, []);
+      assert.deepEqual(press("right").anchor, { x: 2, y: 2 });
+    }
+  });
+
   test(`加速起飞图：拾取风筝，飞越冰面和反向加速板后通关（${hz}Hz）`, () => {
     const press = play(readMap("speed-flight"), hz);
     assert.deepEqual(press("right").events, ["collect-kite"]);

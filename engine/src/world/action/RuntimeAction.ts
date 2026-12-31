@@ -7,6 +7,8 @@ import type { MoveIntent, WorldIntent } from "../movement/WorldIntent.js";
 import type { MoveResult } from "../WorldTypes.js";
 
 export type RuntimeActionId = number;
+/** 按实例取消，或在提交时定位同一 owner 正在运行的唯一过程。 */
+export type RuntimeActionTarget = RuntimeActionId | { ownerEntityId: EntityId; kind: string };
 export type RuntimeActionState = Record<string, JsonValue>;
 
 export interface RuntimeActionFocus {

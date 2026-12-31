@@ -47,25 +47,6 @@ export function quantizedActionCadenceMs(
   return Math.max(Number.EPSILON, quantizedMs - 0.001);
 }
 
-/**
- * midpoint 接管已有 motion 时，预先计入“已等待”的部分；motion 抵达时 deadline
- * 恰好到期。没有进行中的 motion 时返回完整 cadence，表示下一 tick 可立即启动。
- */
-export function primeDeadlineForHandoff(
-  cadenceMs: number,
-  motion:
-    | { durationMs: number; progress: number }
-    | null
-    | undefined,
-): number {
-  const cadence = positiveNumber(cadenceMs);
-  if (!motion) return cadence;
-  const durationMs = Math.max(0, finiteNumber(motion.durationMs));
-  const progress = Math.max(0, Math.min(1, finiteNumber(motion.progress)));
-  const remainingMs = durationMs * (1 - progress);
-  return Math.max(0, cadence - remainingMs);
-}
-
 function finiteNumber(value: JsonValue | number | undefined): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }

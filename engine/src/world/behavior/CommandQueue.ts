@@ -2,8 +2,8 @@ import type { Direction } from "@bobby/model";
 import type { GlobalState } from "../GlobalState.js";
 import type {
   RuntimeActionCancelReason,
-  RuntimeActionId,
   RuntimeActionSpec,
+  RuntimeActionTarget,
 } from "../action/RuntimeAction.js";
 import type {
   EntityId,
@@ -27,7 +27,7 @@ export interface WorldCommandApi {
   setGlobal<K extends keyof GlobalState>(key: K, value: GlobalState[K]): void;
   startAction(action: RuntimeActionSpec): void;
   cancelAction(
-    actionId: RuntimeActionId,
+    target: RuntimeActionTarget,
     reason?: RuntimeActionCancelReason,
   ): void;
   emit(event: WorldEvent): void;
@@ -98,10 +98,10 @@ export class CommandQueue implements WorldCommandApi {
   }
 
   cancelAction(
-    actionId: RuntimeActionId,
+    target: RuntimeActionTarget,
     reason: RuntimeActionCancelReason = "requested",
   ): void {
-    this.commands.push({ type: "cancel-action", actionId, reason });
+    this.commands.push({ type: "cancel-action", target: structuredClone(target), reason });
   }
 
   emit(event: WorldEvent): void {

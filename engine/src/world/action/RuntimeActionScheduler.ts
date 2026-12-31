@@ -13,6 +13,7 @@ import type {
   RuntimeActionInstance,
   RuntimeActionSchedulerSnapshot,
   RuntimeActionSpec,
+  RuntimeActionTarget,
 } from "./RuntimeAction.js";
 import type { RuntimeActionRegistry } from "./RuntimeActionRegistry.js";
 
@@ -90,6 +91,13 @@ export class RuntimeActionScheduler {
       state,
     });
     return { id, created: true };
+  }
+
+  resolveTarget(target: RuntimeActionTarget): RuntimeActionId | undefined {
+    if (typeof target === "number") return target;
+    if (!this.registry.require(target.kind).onRepeat)
+      throw new Error(`可并存的 RuntimeAction 必须按实例 ID 取消：${target.kind}`);
+    return this.runningId(target.ownerEntityId, target.kind);
   }
 
   cancel(

@@ -10,7 +10,6 @@ import type {
 import {
   accrueActionDeadline,
   consumeActionDeadline,
-  primeDeadlineForHandoff,
 } from "../../world/action/ActionDeadline.js";
 import type { Behavior } from "../../world/behavior/Behavior.js";
 import type { WorldCommandApi } from "../../world/behavior/CommandQueue.js";
@@ -18,13 +17,13 @@ import type { WorldQueryApi } from "../../world/behavior/WorldQueryApi.js";
 import type {
   EntityId,
   EntityInstance,
-  EntityState,
 } from "../../world/entity/EntityInstance.js";
 import { createMovingPlatformSupportBehavior } from "../behaviors/moving-platform-support.js";
 import {
   MOVEMENT,
   resolveActionMovementCadenceMs,
 } from "../movement/MovementTuning.js";
+import { stopBobbyMovement } from "../player/BobbyMovement.js";
 import {
   consumeWindFocusPending,
   isMatchingCloudParking,
@@ -39,9 +38,15 @@ import {
 const MOVING_ENTITY_ACTION = "moving-entity";
 export const MOVING_PLATFORM_SUPPORT_HEIGHT_PX = 12;
 
+type MovingEntityState = {
+  elapsedMs: number;
+  cadenceCarryMs: number;
+  launchDirection: Direction | null;
+};
+
 /** 原版 Leaf / Cloud 在通用承载规则之上共用同一移动 Action 生命周期。 */
 export const movingPlatformBehavior: Behavior = createMovingPlatformSupportBehavior({
-  onArrive({ actor, self, direction, movement, query, commands }) {
+  onArrive({ actor, self, direction, query, commands }) {
     if (
       !direction ||
       !query.entityHasFact(actor.id, "player") ||
@@ -51,29 +56,19 @@ export const movingPlatformBehavior: Behavior = createMovingPlatformSupportBehav
     )
       return;
 
+    // 登叶即交还地面移动权，能否漂流由荷叶独立判断。见 original-passage.md 第 8 节。
+    stopBobbyMovement(commands, actor.id);
     const launch = leafLaunchRoute(leafCurrentAt(query, self.entity.anchor), direction);
     if (!launch) return;
 
-    const actionActive = self.entity.state?.movingActionActive === true;
-    const launchDeadlineMs = primeDeadlineForHandoff(
-      launch.movement.cellMs,
-      movement?.motion,
-    );
     commands.setState(self.entity.id, {
       ...self.entity.state,
       moving: true,
       runtimeStarted: true,
-      movingActionActive: true,
-      launchDirection: direction,
-      ...(actionActive ? { launchDeadlineMs } : {}),
     });
     commands.setDirection(self.entity.id, direction);
-    if (actionActive) return;
     commands.startAction(
-      createMovingEntityAction(
-        self.entity.id,
-        launchDeadlineMs,
-      ),
+      createMovingEntityAction(self.entity.id, launch.movement.cellMs, direction),
     );
   },
   onTick({ self, query, commands }) {
@@ -84,7 +79,6 @@ export const movingPlatformBehavior: Behavior = createMovingPlatformSupportBehav
       ...self.entity.state,
       moving: false,
       runtimeStarted: true,
-      movingActionActive: true,
     });
     commands.startAction(createMovingEntityAction(self.entity.id, cellMs));
   },
@@ -92,23 +86,16 @@ export const movingPlatformBehavior: Behavior = createMovingPlatformSupportBehav
 
 export const movingEntityAction: RuntimeActionDefinition = {
   kind: MOVING_ENTITY_ACTION,
+  onRepeat(state, incoming) {
+    // 堵塞的水流仍在等待。登叶时从抵达点重新计时，首步只尝试登叶方向。
+    Object.assign(state, incoming);
+  },
   update({ action, time, query, commands }) {
     const entityId = action.ownerEntityId;
     if (entityId === undefined) return "complete";
     const entity = query.entity(entityId);
     if (!entity) return "complete";
-    const launchDeadlineMs = finiteStateNumber(
-      entity.state?.launchDeadlineMs,
-    );
-    if (launchDeadlineMs !== null) {
-      // 堵塞的 Tide 会保留 Action；Bobby 抵达时必须以交接点重置
-      // deadline，不能把之前等待障碍的时间带入新方向。
-      action.state.elapsedMs = launchDeadlineMs;
-      commands.setState(
-        entityId,
-        withoutLaunchDeadline(entity.state),
-      );
-    }
+    const state = action.state as MovingEntityState;
     accrueActionDeadline(action, time);
     if (
       query.motionForEntity(entityId)?.status === "running" ||
@@ -121,12 +108,13 @@ export const movingEntityAction: RuntimeActionDefinition = {
 
     const route = isCloud(entity.type)
       ? nextCloudRoute(query, entity)
-      : nextLeafRoute(
-          query,
-          entity,
-          directionState(entity.state?.launchDirection),
-        );
+      : nextLeafRoute(query, entity, state.launchDirection);
     if (route === "waiting") return "running";
+    if (route && !consumeActionDeadline(action, route.movement.cellMs, time.stepMs / 2))
+      return "running";
+
+    // 首步即使受阻也已尝试过，下次由所在格水流决定方向。
+    state.launchDirection = null;
     if (!route) {
       return stopMovingEntity(
         entity,
@@ -135,16 +123,13 @@ export const movingEntityAction: RuntimeActionDefinition = {
       );
     }
 
-    if (!consumeActionDeadline(action, route.movement.cellMs, time.stepMs / 2))
-      return "running";
     if (entity.direction !== route.direction)
       commands.setDirection(entityId, route.direction);
     const windFocusHandoff = "windFocusHandoff" in route &&
       route.windFocusHandoff;
     commands.setState(entityId, {
-      ...withoutLaunchHandoff(entity.state),
+      ...entity.state,
       moving: true,
-      movingActionActive: true,
       ...(windFocusHandoff ? { windFocusHandoff: route.direction } : {}),
     });
     if (windFocusHandoff)
@@ -189,6 +174,7 @@ export const movingEntityAction: RuntimeActionDefinition = {
 function createMovingEntityAction(
   ownerEntityId: EntityId,
   initialElapsedMs: number,
+  launchDirection: Direction | null = null,
 ): RuntimeActionSpec {
   return {
     kind: MOVING_ENTITY_ACTION,
@@ -196,7 +182,8 @@ function createMovingEntityAction(
     state: {
       elapsedMs: initialElapsedMs,
       cadenceCarryMs: 0,
-    },
+      launchDirection,
+    } satisfies MovingEntityState,
   };
 }
 
@@ -226,51 +213,11 @@ function stopMovingEntity(
   commands: WorldCommandApi,
   keepAction = false,
 ) {
-  if (
-    entity.state?.moving === true ||
-    entity.state?.movingActionActive !== keepAction ||
-    entity.state?.launchDirection !== undefined
-  )
-    commands.setState(entity.id, {
-      // 登叶只触发一次启动尝试。留在水流上等待的 Action 按当前水流重新规划。
-      ...withoutLaunchHandoff(entity.state),
-      moving: false,
-      movingActionActive: keepAction,
-    });
+  if (entity.state?.moving === true)
+    commands.setState(entity.id, { ...entity.state, moving: false });
   return keepAction ? "running" as const : "complete" as const;
-}
-
-function withoutLaunchHandoff(
-  state: Readonly<EntityState> | undefined,
-): EntityState {
-  const next = withoutLaunchDeadline(state);
-  delete next.launchDirection;
-  return next;
-}
-
-function withoutLaunchDeadline(
-  state: Readonly<EntityState> | undefined,
-): EntityState {
-  const next = { ...(state ?? {}) };
-  delete next.launchDeadlineMs;
-  return next;
 }
 
 function isCloud(type: EntityType): boolean {
   return type === MapEntityTypeId.CLOUD;
-}
-
-function directionState(value: unknown): Direction | null {
-  return value === "up" ||
-      value === "down" ||
-      value === "left" ||
-      value === "right"
-    ? value
-    : null;
-}
-
-function finiteStateNumber(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value)
-    ? value
-    : null;
 }

@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "name": "加速登叶"
+  },
+  "rules": {
+    "win": {
+      "type": "exit"
+    }
+  },
+  "width": 7,
+  "height": 3,
+  "entities": [
+    {
+      "type": "speed",
+      "x": 0,
+      "y": 0,
+      "direction": "right"
+    },
+    {
+      "type": "ice",
+      "x": 1,
+      "y": 0
+    },
+    {
+      "type": "water",
+      "x": 2,
+      "y": 0,
+      "variant": "still"
+    },
+    {
+      "type": "leaf",
+      "x": 2,
+      "y": 0,
+      "stackOrder": 1
+    },
+    {
+      "type": "water",
+      "x": 3,
+      "y": 0,
+      "variant": "still"
+    },
+    {
+      "type": "water",
+      "x": 4,
+      "y": 0,
+      "variant": "still"
+    },
+    {
+      "type": "tide",
+      "x": 5,
+      "y": 0,
+      "direction": "down"
+    },
+    {
+      "type": "grass",
+      "x": 0,
+      "y": 1,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "bobby",
+      "x": 0,
+      "y": 1,
+      "stackOrder": 1
+    },
+    {
+      "type": "water",
+      "x": 5,
+      "y": 1,
+      "variant": "still"
+    },
+    {
+      "type": "grass",
+      "x": 6,
+      "y": 1,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "exit",
+      "x": 6,
+      "y": 1,
+      "stackOrder": 1
+    },
+    {
+      "type": "speed",
+      "x": 0,
+      "y": 2,
+      "direction": "right"
+    },
+    {
+      "type": "water",
+      "x": 1,
+      "y": 2,
+      "variant": "still"
+    },
+    {
+      "type": "leaf",
+      "x": 1,
+      "y": 2,
+      "stackOrder": 1
+    },
+    {
+      "type": "grass",
+      "x": 2,
+      "y": 2,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 3,
+      "y": 2,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 4,
+      "y": 2,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 5,
+      "y": 2,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 6,
+      "y": 2,
+      "variant": "ts-6-15"
+    }
+  ]
+}
