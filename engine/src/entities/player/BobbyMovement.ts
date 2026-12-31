@@ -1,18 +1,19 @@
-import type { Direction } from "@bobby/model";
+import { MapEntityTypeId, type Direction } from "@bobby/model";
 import type {
   RuntimeActionDefinition,
   RuntimeActionResult,
   RuntimeActionSpec,
 } from "../../world/action/RuntimeAction.js";
-import type { BehaviorContext } from "../../world/behavior/Behavior.js";
+import type { Behavior, BehaviorContext } from "../../world/behavior/Behavior.js";
 import type { WorldCommandApi } from "../../world/behavior/CommandQueue.js";
-import type { EntityId } from "../../world/entity/EntityInstance.js";
+import type { CellPosition, EntityId } from "../../world/entity/EntityInstance.js";
 import type { MoveCause } from "../../world/movement/WorldIntent.js";
 import {
   MOVEMENT,
   resolveActionMovementCadenceMs,
 } from "../movement/MovementTuning.js";
 import {
+  drivenMower,
   isBobbyFlying,
   patchBobbyFlight,
   patchBobbySpeedBoost,
@@ -43,6 +44,52 @@ type BobbyMovementState = {
   exit: ExitStep | null;
   cadenceCarryMs: number;
 };
+
+export const bobbyMovementPolicy: Behavior = {
+  id: "bobby-movement-policy",
+  planMovement(context) {
+    const { actor, query, to, target } = context;
+    if (isBobbyFlying(actor.state))
+      return {
+        passage: "unrestricted",
+        lifecycle: {
+          source: [],
+          target: target.filter((presence) =>
+            query.entity(presence.entityId)?.type === MapEntityTypeId.LANDING,
+          ),
+        },
+        reason: "airborne-passage",
+      };
+
+    const mower = drivenMower(actor.state, query);
+    if (!mower) return;
+    return {
+      // Mower 的重量与机关交互读取完整栈；普通 Bobby 仍使用默认接触栈。
+      contacts: {
+        source: [...query.allPresencesAt(context.from)].reverse(),
+        target: [...query.allPresencesAt(to)].reverse(),
+      },
+      companions: [
+        {
+          entityId: mower.id,
+          to,
+          cause: { type: "carry", carrierId: actor.id },
+          updateDirection: true,
+        },
+      ],
+    };
+  },
+};
+
+/** 传送会截断行驶中的 motion，驾驶者和随行载具从同一位置续步。 */
+export function relocateBobby(
+  { actor, query, commands }: BehaviorContext,
+  target: CellPosition,
+): void {
+  const mower = drivenMower(actor.state, query);
+  commands.relocate(actor.id, target.x, target.y);
+  if (mower) commands.relocate(mower.id, target.x, target.y);
+}
 
 export function stopBobbyMovement(commands: WorldCommandApi, ownerEntityId: EntityId): void {
   commands.cancelAction({ ownerEntityId, kind: BOBBY_MOVEMENT });

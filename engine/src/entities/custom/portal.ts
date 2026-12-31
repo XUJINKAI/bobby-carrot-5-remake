@@ -5,11 +5,12 @@ import {
 } from "@bobby/model";
 import type { Behavior } from "../../world/behavior/Behavior.js";
 import { defineEntityModule, type EntityModule } from "../EntityModule.js";
-import { createBobbyMovement } from "../player/BobbyMovement.js";
+import { createBobbyMovement, relocateBobby } from "../player/BobbyMovement.js";
 
 const portalBehavior: Behavior = {
   id: "portal",
-  onEnter({ query, actor, self, direction, movement, commands }) {
+  onEnter(context) {
+    const { query, actor, self, direction, movement, commands } = context;
     if (!direction) return;
     const channel = self.entity.state?.channel;
     const target = query.entitiesMatching({ kind: "type", value: MapEntityTypeId.PORTAL }).find(
@@ -22,7 +23,7 @@ const portalBehavior: Behavior = {
         presence.entityId !== actor.id && presence.facts.includes("player"),
     );
     if (targetHasPlayer) return;
-    commands.relocate(actor.id, target.anchor.x, target.anchor.y);
+    relocateBobby(context, target.anchor);
     commands.startAction(createBobbyMovement(actor.id, {
       kind: "portal",
       direction,

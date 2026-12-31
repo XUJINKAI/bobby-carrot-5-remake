@@ -74,6 +74,10 @@ test("Mower mounts on arrival, cuts on arrival, and parks with Bobby to the righ
   const actor = world.query.entitiesWithFact("player")[0];
   const mower = world.query.entitiesMatching({ kind: "type", value: MapEntityTypeId.MOWER })[0];
 
+  const visual = new VisualRuntime(createBuiltinVisualRegistry(), 48);
+  function mowerVisible() {
+    return visual.scene(world).world.some((item) => item.presence.entityId === mower.id);
+  }
   move(world, actor.id, "right");
   world.update({ tick: 1, stepMs: 100 });
   assert.equal(world.entity(actor.id).state.gas, true);
@@ -81,8 +85,10 @@ test("Mower mounts on arrival, cuts on arrival, and parks with Bobby to the righ
   move(world, actor.id, "right");
   world.update({ tick: 2, stepMs: 50 });
   assert.equal(world.entity(actor.id).state.mountId, undefined);
+  assert.equal(mowerVisible(), true);
   const mounted = world.update({ tick: 3, stepMs: 50 });
   assert.equal(world.entity(actor.id).state.mountId, mower.id);
+  assert.equal(mowerVisible(), false);
   assert.deepEqual(
     mounted.events.find((event) => event.type === "music-state")?.data,
     { source: "mower", track: "mow" },
@@ -99,10 +105,38 @@ test("Mower mounts on arrival, cuts on arrival, and parks with Bobby to the righ
   assert.deepEqual(world.entity(mower.id).anchor, { x: 4, y: 0 });
   assert.deepEqual(world.entity(actor.id).anchor, { x: 5, y: 0 });
   assert.equal(world.entity(actor.id).state.mountId, undefined);
+  assert.equal(mowerVisible(), true);
   assert.deepEqual(
     parked.events.find((event) => event.type === "music-state")?.data,
     { source: "mower", track: null },
   );
+});
+
+test("双人分别驾驶时，第一人上车和最后一人停车才切换驾驶音乐", () => {
+  const world = new World({
+    schemaVersion: 1,
+    width: 4,
+    height: 2,
+    entities: [0, 1].flatMap((y) => [
+      ...[0, 1, 3].map((x) => ({ type: "grass", variant: "ts-6-15", x, y })),
+      { type: "bobby", x: 0, y, controller: y },
+      { type: "mower", x: 1, y },
+      { type: "mower-parking", x: 2, y },
+    ]),
+  });
+  const drivers = world.query.entitiesWithFact("player");
+  for (const driver of drivers) world.entities.require(driver.id).state = { gas: true };
+  function drive(index) {
+    const result = move(world, drivers[index].id, "right");
+    assert.equal(result.moves[0].moved, true);
+    return result.events.filter((event) => event.type === "music-state").map((event) => event.data.track);
+  }
+  assert.deepEqual(drive(0), ["mow"]);
+  assert.deepEqual(drive(1), []);
+  assert.deepEqual(drive(0), []);
+  const second = world.entity(drivers[1].id);
+  assert.deepEqual(world.entity(second.state.mountId).anchor, { x: 1, y: 1 });
+  assert.deepEqual(drive(1), [null]);
 });
 
 test("Only a speed-continued Mower smashes Crumbly Rock", () => {
@@ -113,23 +147,9 @@ test("Only a speed-continued Mower smashes Crumbly Rock", () => {
     entities: [
       { type: "grass", variant: "ts-10-1", x: 0, y: 0 },
       { type: "grass", variant: "ts-10-1", x: 1, y: 0 },
-      {
-        type: MapEntityTypeId.MOWER,
-        x: 0,
-        y: 0,
-        state: { mountedByActorId: 2 },
-      },
+      { type: MapEntityTypeId.MOWER, x: 0, y: 0 },
       { type: MapEntityTypeId.CRUMBLY_ROCK, x: 1, y: 0 },
-      {
-        type: MapEntityTypeId.BOBBY,
-        x: 0,
-        y: 0,
-        direction: "right",
-        state: {
-          mountId: 1,
-          speedBoost: { direction: "right", phase: "full" },
-        },
-      },
+      { type: MapEntityTypeId.BOBBY, x: 0, y: 0, direction: "right" },
     ],
   });
   const actor = world.query.entitiesWithFact("player")[0];
@@ -138,7 +158,6 @@ test("Only a speed-continued Mower smashes Crumbly Rock", () => {
     mountId: mower.id,
     speedBoost: { direction: "right", phase: "full" },
   };
-  world.entities.require(mower.id).state = { mountedByActorId: actor.id };
 
   const result = move(world, actor.id, "right");
   assert.equal(result.moves[0].moved, true);
@@ -170,7 +189,6 @@ test("割 High Grass 使用 mow.png 第一行前四帧", () => {
     value: MapEntityTypeId.MOWER,
   })[0];
   world.entities.require(actor.id).state = { mountId: mower.id };
-  world.entities.require(mower.id).state = { mountedByActorId: actor.id };
 
   const result = move(world, actor.id, "right");
   const visual = new VisualRuntime(createBuiltinVisualRegistry(), 48);
@@ -211,7 +229,6 @@ test("Mower cannot complete an Exit reach condition", () => {
   const actor = world.query.entitiesWithFact("player")[0];
   const mower = world.query.entitiesMatching({ kind: "type", value: MapEntityTypeId.MOWER })[0];
   world.entities.require(actor.id).state = { mountId: mower.id };
-  world.entities.require(mower.id).state = { mountedByActorId: actor.id };
 
   assert.equal(move(world, actor.id, "right").moves[0].moved, true);
   assert.equal(world.completed, false);

@@ -5,12 +5,11 @@ import type {
   VisualResolveContext,
 } from "../../visual/VisualDefinition.js";
 import { ORIGINAL_GAMEPLAY_IMAGE_IDS } from "../../image/OriginalGameplayImages.js";
-import type { Behavior } from "../../world/behavior/Behavior.js";
 import type {
   EntityModule,
   EntityModuleDefinition,
 } from "../EntityModule.js";
-import { bobbyMovementAction } from "./BobbyMovement.js";
+import { bobbyMovementAction, bobbyMovementPolicy } from "./BobbyMovement.js";
 import { RuntimeEntityTypeId } from "../runtime-types.js";
 import {
   clampProgress,
@@ -18,7 +17,7 @@ import {
 } from "../original/module.js";
 import {
   BOBBY_INVENTORY_FIELDS,
-  bobbyMountId,
+  drivenMower,
   isBobbyFlying,
   readBobbySpeedBoost,
 } from "./BobbyState.js";
@@ -66,44 +65,6 @@ const definition: EntityModuleDefinition = {
   presentation: {
     name: "Bobby",
     renderPass: "standing",
-  },
-};
-
-const bobbyMovementPolicy: Behavior = {
-  id: "bobby-movement-policy",
-  planMovement(context) {
-    const { actor, query, to, target } = context;
-    if (isBobbyFlying(actor.state))
-      return {
-        passage: "unrestricted",
-        lifecycle: {
-          source: [],
-          target: target.filter((presence) =>
-            query.entity(presence.entityId)?.type === MapEntityTypeId.LANDING,
-          ),
-        },
-        reason: "airborne-passage",
-      };
-
-    const relation = bobbyMountId(actor.state);
-    if (relation === null || query.entity(relation)?.type !== MapEntityTypeId.MOWER) {
-      return;
-    }
-    return {
-      // Mower 的重量与机关交互读取完整栈；普通 Bobby 仍使用默认接触栈。
-      contacts: {
-        source: [...query.allPresencesAt(context.from)].reverse(),
-        target: [...query.allPresencesAt(to)].reverse(),
-      },
-      companions: [
-        {
-          entityId: relation,
-          to,
-          cause: { type: "carry", carrierId: actor.id },
-          updateDirection: true,
-        },
-      ],
-    };
   },
 };
 
@@ -189,9 +150,7 @@ const bobbyVisual = {
     }
 
     const iceSlidePose = usesIceSlidePose(context, rawProgress);
-    const mountId = bobbyMountId(context.entity.state);
-    const mount = mountId === null ? undefined : context.query.entity(mountId);
-    if (mount?.type === MapEntityTypeId.MOWER) {
+    if (drivenMower(context.entity.state, context.query)) {
       const accelerated = readBobbySpeedBoost(context.entity.state) !== null;
       // Ice 在移动中点接管后保留载具外观，但冻结 Mower 的两帧震动。
       const row = iceSlidePose

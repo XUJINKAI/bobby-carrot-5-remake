@@ -10,6 +10,15 @@ function readMap(name) {
   return parseLevelMap(JSON.parse(readFileSync(url, "utf8")));
 }
 
+function assertCarry(motions, carrier, passengerId) {
+  const passenger = motions.find((item) => item.entityId === passengerId);
+  assert.ok(passenger, "载体启动时应带上同行对象");
+  assert.deepEqual(passenger.cause, { type: "carry", carrierId: carrier.entityId });
+  assert.deepEqual(passenger.from, carrier.from);
+  assert.deepEqual(passenger.to, carrier.to);
+  assert.equal(passenger.durationMs, carrier.durationMs);
+}
+
 // 每个方向只点按一次，等机关交还控制权再输入下一步。
 function play(level, hz) {
   assert.deepEqual(validateLevelPlayability(level), []);
@@ -17,6 +26,7 @@ function play(level, hz) {
   session.loadLevel(level);
   const { world } = session;
   const actor = world.query.entitiesWithFact("player")[0];
+  const mower = world.query.entitiesMatching({ kind: "type", value: "mower" })[0];
   return function press(direction) {
     const events = [];
     const motions = [];
@@ -25,29 +35,85 @@ function play(level, hz) {
       const [{ result }] = session.advanceTicks(1, () => input);
       if (tick === 0) assert.equal(result.moves[0]?.moved, true);
       events.push(...result.events.map((event) => event.type));
+      const { anchor, state } = world.entity(actor.id);
       for (const motion of result.motions) {
+        if (motion.entityId === actor.id && state?.mountId !== undefined)
+          assertCarry(result.motions, motion, state.mountId);
         if (motion.cause.type !== "forced") continue;
         const { mechanism } = motion.cause;
         motions.push(mechanism);
         if (mechanism !== "leaf" && mechanism !== "cloud") continue;
-        const passenger = result.motions.find((item) => item.entityId === actor.id);
-        assert.ok(passenger, `${mechanism} 启动时应带上乘客`);
-        assert.deepEqual(passenger.cause, { type: "carry", carrierId: motion.entityId });
-        assert.deepEqual(passenger.to, motion.to);
-        assert.equal(passenger.durationMs, motion.durationMs);
-        assert.equal(world.entity(actor.id).state?.speedBoost, undefined);
+        assertCarry(result.motions, motion, actor.id);
+        assert.equal(state?.speedBoost, undefined);
+      }
+      if (mower && state?.mountId !== undefined) {
+        assert.equal(state.mountId, mower.id);
+        assert.deepEqual(world.entity(mower.id).anchor, anchor);
       }
       if (world.completed || !world.isInputBlockedFor(actor.id)) {
-        const { anchor, state } = world.entity(actor.id);
         assert.equal(state?.speedBoost, undefined);
-        return { anchor, events, motions, completed: world.completed };
+        return {
+          anchor,
+          events,
+          motions,
+          completed: world.completed,
+          mowerAnchor: mower && world.entity(mower.id).anchor,
+          driving: state?.mountId !== undefined,
+        };
       }
     }
     assert.fail(`${hz}Hz 下向 ${direction} 移动后一直未恢复操作`);
   };
 }
 
+function mountMower(hz, level = readMap("speed-mower")) {
+  const press = play(level, hz);
+  assert.deepEqual(press("right").events, ["collect-gas"]);
+  const mount = press("right");
+  assert.deepEqual(mount.anchor, { x: 4, y: 0 });
+  assert.deepEqual(mount.motions, ["speed", "ice"]);
+  assert.deepEqual(mount.events, ["mower-mounted", "music-state"]);
+  assert.equal(mount.driving, true);
+  return press;
+}
+
 for (const hz of [30, 60, 120]) {
+  test(`滑冰上车后手动起步，加速撞石割草，停车后向右下车（${hz}Hz）`, () => {
+    const press = mountMower(hz);
+    const park = press("right");
+    assert.deepEqual(park.motions, ["speed", "ice", "speed", "speed"]);
+    assert.deepEqual(park.events, ["crumbly-rock-smashed", "mow", "mower-dismounted", "music-state"]);
+    assert.deepEqual(park.mowerAnchor, { x: 9, y: 0 });
+    assert.deepEqual(park.anchor, { x: 10, y: 0 });
+    assert.equal(park.driving, false);
+    assert.equal(park.completed, false);
+    assert.equal(press("right").completed, true);
+  });
+
+  test(`驾驶穿门后车与人同步续步，停车时按原版向右下车（${hz}Hz）`, () => {
+    const press = mountMower(hz);
+    const park = press("down");
+    assert.deepEqual(park.events, ["teleport", "mower-dismounted", "music-state"]);
+    assert.deepEqual(park.motions, ["portal"]);
+    assert.deepEqual(park.mowerAnchor, { x: 9, y: 2 });
+    assert.deepEqual(park.anchor, { x: 10, y: 2 });
+    assert.equal(park.driving, false);
+    press("up");
+    press("up");
+    assert.equal(press("right").completed, true);
+  });
+
+  test(`驾驶穿门受阻时人车同停出口，可手动驶离（${hz}Hz）`, () => {
+    const level = readMap("speed-mower");
+    level.entities.push({ type: "ice-block", x: 9, y: 2, stackOrder: 1 });
+    const press = mountMower(hz, level);
+    const stop = press("down");
+    assert.deepEqual(stop.events, ["teleport"]);
+    assert.deepEqual(stop.anchor, { x: 9, y: 1 });
+    assert.equal(stop.driving, true);
+    assert.deepEqual(press("right").anchor, { x: 10, y: 1 });
+  });
+
   test(`加速滑冰开风车后登云，随风经过异色停靠点并停在同色点（${hz}Hz）`, () => {
     const press = play(readMap("speed-cloud"), hz);
     const drift = press("up");

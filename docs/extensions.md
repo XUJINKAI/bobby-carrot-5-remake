@@ -7,7 +7,7 @@ Bobby Carrot 5 Remake 使用普通 semantic Entity ID 和 `LevelMap.rules` 承�
 Portal 使用 Entity `portal`。必填顶层字段 `channel` 接受任意非空字符串，用于配对传送门。必填顶层字段 `color` 接受 `#rgb`、`#rrggbb` 以及 `red`、`orange`、`yellow`、`green`、`cyan`、`blue`、`purple`、`pink`、`white`、`gray`、`grey`、`black`。
 
 Bobby 进入 Portal 的运动到达中点时切换到同频道的另一端。若对端已有 Bobby，则留在入口。
-传送成功后，Bobby 沿进入方向、按入格时长从出口迈出一格。这一步保留剩余加速距离，
+驾驶割草机时，车和人一起传送。传送成功后，Bobby 沿进入方向、按入格时长从出口迈出一格。这一步保留剩余加速距离，
 前方可通行时继续按落脚格的规则移动，受阻时停在出口，只处理一次前方接触。
 加速状态下撞到障碍物会触发一次震动，普通步行传送受阻时不震动。实现见 [Portal](../engine/src/entities/custom/portal.ts)
 与 [Bobby 连续移动](decisions/mixed-clock-runtime-actions.md#runtimeaction-policy)。
@@ -79,6 +79,7 @@ Novoban 和 LOMA 的 XSB 地图由 `tools/assets/pushbox/xsb.mjs` 转换。地�
 - [加速起飞](../tests/fixtures/movement/speed-flight.json) 的旋风、冰面和反向加速板
 - [加速登叶](../tests/fixtures/movement/speed-leaf.json) 的滑冰登叶、水流转向和紧邻岸边的停靠
 - [加速登云](../tests/fixtures/movement/speed-cloud.json) 的滑冰开风车、随风停靠和静止云朵搭乘
+- [加速驾驶割草机](../tests/fixtures/movement/speed-mower.json) 的滑冰上车、撞石割草、驾驶穿门和停车下车
 
 `npm run verify` 包含[组合移动测试](../tests/entity/movement-maps.test.mjs)，在 30、60、120 Hz 下
 按实际输入运行上述加速组合图，检查停点、撞击、搭乘同步和通关结果。

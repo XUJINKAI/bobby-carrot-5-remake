@@ -92,6 +92,8 @@ Whirlwind 中点 ──────▶ 起飞准备 ──▶ 抵达后按飞行
 Landing 抵达 ────────▶ 落地续步 ──▶ 按角色步速尝试前进一格
 Portal 中点 ─────────▶ 切换出口 ──▶ 按入格时长尝试前进一格
 Leaf / Cloud 抵达 ──▶ 结束地面续行 ─▶ 载体决定下一步并携带乘客
+Mower 抵达 ─────────▶ 结束地面续行 ─▶ 等待驾驶输入，由 Bobby 携带割草机
+Parking 抵达 ───────▶ 结束驾驶续行 ─▶ 车留停车格，Bobby 落在右侧一格
                                             │
                          每次只发出一个 MoveIntent
                                             ▼
@@ -123,6 +125,11 @@ Portal 在中点提交重定位和出口续步。出口续步只占用下一次�
   `onRepeat` 沿用其 ID，从登叶时重新计时。首步尝试结束后由当前水流和漂流方向决定续行。
 - [云朵](../reference/original-passage.md#6-cloud)在风向生效后起步，离开风区后可沿原方向移动，
   抵达同色停靠点时停止。登云方向只决定角色朝向。
+
+驾驶[割草机](../reference/original-passage.md#3-mower)时，Bobby 的 `mountId` 是驾驶关系的唯一记录。
+上车和停车均在抵达时更新驾驶关系，随即结束该角色的连续移动，清除加速余量与续按。
+驾驶中由 `bobbyMovementPolicy` 提交割草机为随行对象，车与人同步经过加速板和冰面。
+传送时 `relocateBobby` 将车和人一起移至出口。停车时先解除驾驶关系，只将角色移到右侧一格。
 
 Entity 专属 RuntimeAction 与对应的 `EntityModule` 一起注册，World 内置动作提供通用的 `delay`。
 

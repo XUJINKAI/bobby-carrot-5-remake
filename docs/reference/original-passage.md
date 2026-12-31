@@ -99,7 +99,8 @@ terrain 允许后，object 按下表判断：
 
 因此，terrain 允许时，豆茎顶端、中段、底座、完整及碎裂木板、空蛋窝 `ts-13-12` 都不额外阻挡 Mower。驾驶经过空蛋窝不会填充它。Dragon 攻击准备帧 `ts-15-9`、`ts-15-10` 也落入原版 object 默认允许分支。
 
-普通 Bobby 有 Gas 时进入 Mower，移动完成后删除该 object 并进入驾驶状态。驾驶进入 Mower Parking `ts-11-1` 后，移动完成时在停车格放回 Mower，将 Bobby 直接移到右侧一格；此处没有再次调用普通通行判定。参见 [MowerRuntime 重建](../../original/reverse-engineering/semantic/MowerRuntime.java)。
+普通 Bobby 有 Gas 时进入 Mower，移动完成后删除该 object 并进入驾驶状态。驾驶进入 Mower Parking `ts-11-1` 后，移动完成时在停车格放回 Mower，将 Bobby 直接移到右侧一格。该落点跳过普通通行判定。
+[原版上车和停车处理](../../original/reverse-engineering/decompiled/up09/a.java#L957-L982) 在这两次交接时都会将加速余量 `aN` 清零。参见 [MowerRuntime 重建](../../original/reverse-engineering/semantic/MowerRuntime.java)。
 
 ## 4. Bean / Beanstalk
 

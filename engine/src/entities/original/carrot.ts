@@ -1,13 +1,13 @@
 import { MapEntityTypeId } from "@bobby/model";
 import type { Behavior } from "../../world/behavior/Behavior.js";
 import type { EntityModule, EntityModuleDefinition } from "../EntityModule.js";
-import { isRidingMower } from "../behaviorLibrary.js";
+import { drivenMower } from "../player/BobbyState.js";
 import { atlasVisual, originalModule, tileCell } from "./module.js";
 
 const collectCarrot: Behavior = {
   id: "collect-carrot",
   canEnter({ actor, self, query }) {
-    if (self.entity.state?.consumed === true || !isRidingMower(actor.state, query))
+    if (self.entity.state?.consumed === true || !drivenMower(actor.state, query))
       return;
     if (query.hasSelectorAt(self.presence.cell, {
       kind: "type",
@@ -18,7 +18,7 @@ const collectCarrot: Behavior = {
     return { passable: false, reason: "mower-cannot-collect-carrot" };
   },
   onEnter({ actor, self, query, commands }) {
-    if (self.entity.state?.consumed === true || isRidingMower(actor.state, query))
+    if (self.entity.state?.consumed === true || drivenMower(actor.state, query))
       return;
     commands.setState(self.entity.id, {
       ...self.entity.state,

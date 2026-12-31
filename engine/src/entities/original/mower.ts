@@ -1,13 +1,15 @@
 import { MapEntityTypeId } from "@bobby/model";
-import type { Behavior } from "../../world/behavior/Behavior.js";
+import type { Behavior, BehaviorContext, PassageResult } from "../../world/behavior/Behavior.js";
+import type { EntityId } from "../../world/entity/EntityInstance.js";
 import type {
   EntityModule,
   EntityModuleDefinition,
 } from "../EntityModule.js";
+import { stopBobbyMovement } from "../player/BobbyMovement.js";
 import {
   bobbyMountId,
+  drivenMower,
   patchBobbyMount,
-  patchBobbySpeedBoost,
   readBobbyInventory,
   readBobbySpeedBoost,
 } from "../player/BobbyState.js";
@@ -17,18 +19,31 @@ import {
   originalModule,
 } from "./module.js";
 
+function mowerPassage({ actor, query }: BehaviorContext): PassageResult {
+  if (!query.entityHasFact(actor.id, "player") || bobbyMountId(actor.state) !== null)
+    return { passable: false, reason: "mower-collision" };
+  return readBobbyInventory(actor.state).gas
+    ? { passable: true, reason: "mount-mower" }
+    : { passable: false, reason: "mower-needs-gas" };
+}
+
+function changeDrivenMower({ actor, commands }: BehaviorContext, mowerId: EntityId | null): void {
+  // 先提交驾驶关系，续行的 onCancel 才能基于最新角色状态清除加速。
+  commands.setState(actor.id, patchBobbyMount(actor.state, mowerId));
+  stopBobbyMovement(commands, actor.id);
+}
+
+function updateDrivingMusic({ actor, query, commands }: BehaviorContext, track: "mow" | null): void {
+  // 驾驶关系按角色保存，地图音乐由所有驾驶者共享。
+  if (query.entitiesWithFact("player").some(
+    (other) => other.id !== actor.id && drivenMower(other.state, query),
+  )) return;
+  commands.emit({ type: "music-state", data: { source: "mower", track } });
+}
+
 const mowerVehicle: Behavior = {
   id: "mower-vehicle",
-  canEnter({ actor, query }) {
-    if (
-      !query.entityHasFact(actor.id, "player") ||
-      bobbyMountId(actor.state) !== null
-    )
-      return { passable: false, reason: "mower-collision" };
-    return readBobbyInventory(actor.state).gas
-      ? { passable: true, reason: "mount-mower" }
-      : { passable: false, reason: "mower-needs-gas" };
-  },
+  canEnter: mowerPassage,
   canLeave({ actor, self, query, movement }) {
     if (bobbyMountId(actor.state) !== self.entity.id) return;
     if (movement && query.hasFactAt(movement.to, "moving-platform"))
@@ -37,13 +52,9 @@ const mowerVehicle: Behavior = {
       return { passable: false, reason: "mower-cannot-enter-elevated-obstacle" };
     return { passable: true, reason: "drive-mower" };
   },
-  onTouch({ actor, self, query, commands }) {
-    if (
-      !query.entityHasFact(actor.id, "player") ||
-      bobbyMountId(actor.state) !== null ||
-      readBobbyInventory(actor.state).gas
-    )
-      return;
+  onTouch(context) {
+    if (mowerPassage(context).reason !== "mower-needs-gas") return;
+    const { actor, self, commands } = context;
     commands.emit({
       type: "missing-item",
       actorId: actor.id,
@@ -53,21 +64,10 @@ const mowerVehicle: Behavior = {
       data: { item: "gas" },
     });
   },
-  onArrive({ actor, self, query, commands }) {
-    if (
-      !query.entityHasFact(actor.id, "player") ||
-      bobbyMountId(actor.state) !== null ||
-      !readBobbyInventory(actor.state).gas
-    )
-      return;
-    commands.setState(
-      actor.id,
-      patchBobbyMount(patchBobbySpeedBoost(actor.state, null), self.entity.id),
-    );
-    commands.setState(self.entity.id, {
-      ...self.entity.state,
-      mountedByActorId: actor.id,
-    });
+  onArrive(context) {
+    if (!mowerPassage(context).passable) return;
+    const { actor, self, commands } = context;
+    changeDrivenMower(context, self.entity.id);
     commands.emit({
       type: "mower-mounted",
       entityId: actor.id,
@@ -75,52 +75,36 @@ const mowerVehicle: Behavior = {
       y: self.presence.cell.y,
       data: { mowerId: self.entity.id },
     });
-    commands.emit({
-      type: "music-state",
-      data: { source: "mower", track: "mow" },
-    });
+    updateDrivingMusic(context, "mow");
   },
 };
 
 const mowerParking: Behavior = {
   id: "mower-parking",
-  onArrive({ actor, self, query, commands }) {
-    const mowerId = bobbyMountId(actor.state);
-    if (mowerId === null || query.entity(mowerId)?.type !== MapEntityTypeId.MOWER) return;
-    const mower = query.entity(mowerId);
+  onArrive(context) {
+    const { actor, self, query, commands } = context;
+    const mower = drivenMower(actor.state, query);
     if (!mower) return;
-    commands.setState(
-      actor.id,
-      patchBobbyMount(patchBobbySpeedBoost(actor.state, null), null),
-    );
-    commands.setState(mower.id, {
-      ...mower.state,
-      mountedByActorId: null,
-    });
-    commands.move(actor.id, self.presence.cell.x + 1, self.presence.cell.y);
+    changeDrivenMower(context, null);
+    // 原版停车直接落在右侧一格，见 docs/reference/original-passage.md 第 3 节。
+    const { x, y } = self.presence.cell;
+    const exitX = x + 1;
+    commands.relocate(actor.id, exitX, y);
     commands.emit({
       type: "mower-dismounted",
       entityId: actor.id,
-      x: self.presence.cell.x,
-      y: self.presence.cell.y,
-      data: { mowerId: mower.id, exitX: self.presence.cell.x + 1 },
+      x,
+      y,
+      data: { mowerId: mower.id, exitX },
     });
-    commands.emit({
-      type: "music-state",
-      data: { source: "mower", track: null },
-    });
+    updateDrivingMusic(context, null);
   },
 };
 
 const smashCrumblyRock: Behavior = {
   id: "smash-crumbly-rock",
   resolveEntry({ actor, self, query, commands }) {
-    const mowerId = bobbyMountId(actor.state);
-    if (
-      mowerId === null ||
-      query.entity(mowerId)?.type !== MapEntityTypeId.MOWER ||
-      !readBobbySpeedBoost(actor.state)
-    )
+    if (!drivenMower(actor.state, query) || !readBobbySpeedBoost(actor.state))
       return { result: "blocked", reason: "crumbly-rock" };
     commands.destroy(self.entity.id);
     commands.emit({
@@ -137,24 +121,17 @@ const smashCrumblyRock: Behavior = {
 const mowerDefinition: EntityModuleDefinition = {
   type: MapEntityTypeId.MOWER,
   presenceFacts: ["blocking", "vertical-occupant"],
-  state: [
-    {
-      key: "mountedByActorId",
-      kind: "number",
-      label: "骑乘者",
-      default: 0,
-    },
-  ],
   presentation: { name: "Mower" },
 };
 
 export const mower: EntityModule = originalModule(
   mowerDefinition,
-  atlasVisual(mowerDefinition, (context) =>
-    Number(context.entity.state?.mountedByActorId ?? 0) > 0
-      ? null
-      : tileCell(MapEntityTypeId.MOWER),
-  ),
+  atlasVisual(mowerDefinition, ({ query, entity }) => {
+    const driven = query.entitiesWithFact("player").some(
+      (actor) => bobbyMountId(actor.state) === entity.id,
+    );
+    return driven ? null : tileCell(MapEntityTypeId.MOWER);
+  }),
   [{ behavior: mowerVehicle }],
 );
 

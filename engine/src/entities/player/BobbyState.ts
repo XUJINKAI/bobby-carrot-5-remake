@@ -1,4 +1,5 @@
-import type { Direction, JsonValue } from "@bobby/model";
+import { MapEntityTypeId, type Direction, type JsonValue } from "@bobby/model";
+import type { WorldQueryApi } from "../../world/behavior/WorldQueryApi.js";
 import type { EntityFieldDefinition } from "../../world/entity/EntityDefinition.js";
 import type {
   EntityId,
@@ -106,6 +107,12 @@ export function bobbyMountId(state: EntityState | undefined): EntityId | null {
   return typeof value === "number" && Number.isInteger(value) && value > 0
     ? value
     : null;
+}
+
+export function drivenMower(state: EntityState | undefined, query: Pick<WorldQueryApi, "entity">) {
+  const id = bobbyMountId(state);
+  const vehicle = id === null ? undefined : query.entity(id);
+  return vehicle?.type === MapEntityTypeId.MOWER ? vehicle : undefined;
 }
 
 export function patchBobbyMount(

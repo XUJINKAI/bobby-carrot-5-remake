@@ -25,7 +25,7 @@ Train 导航场景由 Web 播放 `train`。终局曲目不属于基础曲目覆�
 
 Entity 行为通过通用 `music-state` WorldEvent 声明地图内覆盖：
 
-- Mower mount 设置 `mower → mow`，Parking unmount 清除 `mower`；
+- 第一名角色登上 Mower 时设置 `mower → mow`，最后一名驾驶者停车下车时清除 `mower`；
 - 带倒计时的 Lock 打开后设置 `timed-bonus → bonus`；
 - Mower 优先于 Timed Bonus，所以下车后会恢复 `bonus`，普通关卡则恢复基础曲目。
 

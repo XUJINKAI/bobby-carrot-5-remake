@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "name": "加速驾驶割草机"
+  },
+  "rules": {
+    "win": {
+      "type": "exit"
+    }
+  },
+  "width": 12,
+  "height": 3,
+  "entities": [
+    {
+      "type": "grass",
+      "x": 0,
+      "y": 0,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "bobby",
+      "x": 0,
+      "y": 0,
+      "stackOrder": 1
+    },
+    {
+      "type": "grass",
+      "x": 1,
+      "y": 0,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "gas",
+      "x": 1,
+      "y": 0,
+      "stackOrder": 1
+    },
+    {
+      "type": "speed",
+      "x": 2,
+      "y": 0,
+      "direction": "right"
+    },
+    {
+      "type": "ice",
+      "x": 3,
+      "y": 0
+    },
+    {
+      "type": "grass",
+      "x": 4,
+      "y": 0,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "mower",
+      "x": 4,
+      "y": 0,
+      "stackOrder": 1
+    },
+    {
+      "type": "speed",
+      "x": 5,
+      "y": 0,
+      "direction": "right"
+    },
+    {
+      "type": "ice",
+      "x": 6,
+      "y": 0
+    },
+    {
+      "type": "grass",
+      "x": 7,
+      "y": 0,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "crumbly-rock",
+      "x": 7,
+      "y": 0,
+      "stackOrder": 1
+    },
+    {
+      "type": "grass",
+      "x": 8,
+      "y": 0,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "high-grass",
+      "x": 8,
+      "y": 0,
+      "stackOrder": 1
+    },
+    {
+      "type": "mower-parking",
+      "x": 9,
+      "y": 0
+    },
+    {
+      "type": "grass",
+      "x": 10,
+      "y": 0,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 11,
+      "y": 0,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "exit",
+      "x": 11,
+      "y": 0,
+      "stackOrder": 1
+    },
+    {
+      "type": "grass",
+      "x": 4,
+      "y": 1,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "portal",
+      "x": 4,
+      "y": 1,
+      "channel": "drive",
+      "color": "blue",
+      "stackOrder": 1
+    },
+    {
+      "type": "grass",
+      "x": 9,
+      "y": 1,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "portal",
+      "x": 9,
+      "y": 1,
+      "channel": "drive",
+      "color": "blue",
+      "stackOrder": 1
+    },
+    {
+      "type": "grass",
+      "x": 10,
+      "y": 1,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "mower-parking",
+      "x": 9,
+      "y": 2
+    },
+    {
+      "type": "grass",
+      "x": 10,
+      "y": 2,
+      "variant": "ts-6-15"
+    }
+  ]
+}
