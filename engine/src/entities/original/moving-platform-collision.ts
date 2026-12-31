@@ -57,27 +57,35 @@ function platformOccupancy(
     // 这段时间仍由前车占格，后车保留方向，在下一拍读取已提交的位置。
     waiting = true;
   }
+  const leaving = platformLeaving(query, target);
+  if (leaving && leaving.direction !== direction) return "blocked";
   return waiting ? "waiting" : "clear";
+}
+
+/**
+ * 载体每段沿单轴走一格。anchor 已在终点，抵达前其碰撞框仍覆盖起点。
+ * 异向时这部分阻挡入格，同向时可同步跟随。见 docs/reference/original-passage.md 第 9 节。
+ */
+function platformLeaving(query: WorldQueryApi, cell: CellPosition) {
+  for (const candidate of query.entitiesWithFact("moving-platform")) {
+    const motion = query.motionForEntity(candidate.id);
+    if (
+      motion?.status === "running" &&
+      motion.from.x === cell.x &&
+      motion.from.y === cell.y
+    )
+      return motion;
+  }
 }
 
 /** 后车不慢于前车且即将追上时，直接接入前车的连续移动时间线。 */
 export function movingPlatformTimingSource({
-  actor, cause, direction, to, query,
+  cause, direction, to, query,
 }: MovementPlanningContext): EntityId | null {
+  const motion = platformLeaving(query, to);
+  if (!motion || motion.direction !== direction) return null;
   const cadenceMs = cause.type === "forced" ? cause.cadenceMs : undefined;
-  for (const candidate of query.entitiesWithFact("moving-platform")) {
-    if (candidate.id === actor.id) continue;
-    const motion = query.motionForEntity(candidate.id);
-    if (
-      motion?.status === "running" &&
-      motion.direction === direction &&
-      motion.from.x === to.x &&
-      motion.from.y === to.y &&
-      (cadenceMs === undefined || cadenceMs <= motion.durationMs)
-    )
-      return candidate.id;
-  }
-  return null;
+  return cadenceMs === undefined || cadenceMs <= motion.durationMs ? motion.entityId : null;
 }
 
 function addDirection(

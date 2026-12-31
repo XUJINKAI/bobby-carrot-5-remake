@@ -266,6 +266,59 @@ for (const { stop, endY, obstacles, reverseOrder } of [
   });
 }
 
+// 40-6 的拐角在左风区外。前云转向后，后云只能靠惯性进入拐角。
+function cornerWorld(type, frontX) {
+  const lane = [
+    ...Array.from({ length: 6 }, (_, i) => ({ x: i + 1, y: 3 })),
+    ...Array.from({ length: 3 }, (_, y) => ({ x: 1, y })),
+  ];
+  const path = type === "cloud" ? [
+    ...lane.map((cell) => ({ ...cell, type: "starfield", variant: "empty" })),
+    { type: "windmill", x: 7, y: 3, direction: "left" },
+    { type: "wind-switch", x: 7, y: 3, direction: "left", active: true },
+    { type: "windmill", x: 1, y: 4, direction: "up" },
+    { type: "wind-switch", x: 1, y: 4, direction: "up", active: true },
+  ] : lane.map(({ x, y }) => {
+    if (y === 3 && x === 1) return { x, y, type: "tide", direction: "up" };
+    if (x >= 4) return { x, y, type: "tide", direction: "left" };
+    return { x, y, type: "water" };
+  });
+  return new World({
+    schemaVersion: 1,
+    width: 8,
+    height: 5,
+    entities: [
+      ...path,
+      { type, x: frontX, y: 3, stackOrder: 1 },
+      { type, x: 6, y: 3, stackOrder: 1 },
+    ],
+  });
+}
+
+for (const type of ["cloud", "leaf"]) {
+  for (const gap of [0, 1]) {
+    const outcome = gap ? "相隔一格时依次转弯" : "紧跟时后方载体停在拐角前";
+    test(`${type} ${outcome}，全程保持分格`, () => {
+      for (const hz of [30, 60, 120]) {
+        const world = cornerWorld(type, 5 - gap);
+        const [front, rear] = world.query.entitiesWithFact("moving-platform")
+          .toSorted((a, b) => a.anchor.x - b.anchor.x);
+        const pose = (id) => world.movement.motions.poseFor(id, world.entity(id).anchor);
+        for (let tick = 1; tick <= 5 * hz; tick++) {
+          world.update({ tick, stepMs: 1000 / hz });
+          const a = pose(front.id);
+          const b = pose(rear.id);
+          const distance = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+          assert.ok(distance >= 1 - 1e-9, `${hz}Hz 第 ${tick} 拍载体发生重叠`);
+        }
+        assert.deepEqual(pose(front.id), { x: 1, y: 0 });
+        assert.deepEqual(pose(rear.id), gap ? { x: 1, y: 1 } : { x: 2, y: 3 });
+        assert.equal(world.entity(rear.id).state.moving, false);
+      }
+    });
+  }
+}
+
 test("Cloud 可经过天空中的 Carrot，并在转向受阻后沿原方向续行", () => {
   const entities = [];
   for (let y = 0; y < 4; y += 1) {
