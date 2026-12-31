@@ -173,7 +173,7 @@ test("双人分别驾驶时，第一人上车和最后一人停车才切换驾�
   assert.deepEqual(drive(1), [null]);
 });
 
-test("Only a speed-continued Mower smashes Crumbly Rock", () => {
+test("常速驾驶碰碎石时人车停在原地，加速后才能破石通过", () => {
   const world = new World({
     schemaVersion: 1,
     width: 2,
@@ -188,8 +188,18 @@ test("Only a speed-continued Mower smashes Crumbly Rock", () => {
   });
   const actor = world.query.entitiesWithFact("player")[0];
   const mower = world.query.entitiesMatching({ kind: "type", value: MapEntityTypeId.MOWER })[0];
+  const rock = world.query.entitiesMatching({ kind: "type", value: MapEntityTypeId.CRUMBLY_ROCK })[0];
+  world.entities.require(actor.id).state = { mountId: mower.id };
+
+  const blocked = move(world, actor.id, "right");
+  assert.equal(blocked.moves[0].moved, false);
+  assert.deepEqual(blocked.events, []);
+  assert.deepEqual(world.entity(actor.id).anchor, { x: 0, y: 0 });
+  assert.deepEqual(world.entity(mower.id).anchor, { x: 0, y: 0 });
+  assert.deepEqual(world.entity(rock.id).anchor, { x: 1, y: 0 });
+
   world.entities.require(actor.id).state = {
-    mountId: mower.id,
+    ...world.entity(actor.id).state,
     speedBoost: { direction: "right", phase: "full" },
   };
 

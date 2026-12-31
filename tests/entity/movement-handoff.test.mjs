@@ -202,6 +202,18 @@ for (const hz of [30, 60, 120]) {
     assert.equal(result.x, 5);
   });
 
+  test(`空手加速滑冰遇雪时提示缺铲并震动一次，停在最后一格冰面（${hz}Hz）`, () => {
+    const result = trace(hz, [
+      speed,
+      { type: Type.ICE, x: 2, y: 0 },
+      { type: Type.ICE, x: 3, y: 0 },
+      { type: Type.SNOW, x: 4, y: 0 },
+    ]);
+    assert.deepEqual(result.events, ["missing-item", "speed-impact"]);
+    assert.deepEqual(result.attempts, [[2, true], [3, true], [4, false]]);
+    assert.equal(result.x, 3);
+  });
+
   // 普通版 40-9 实测，持铲时加速滑冰和降落仍有撞击反馈，普通滑冰直接铲雪。
   for (const { name, first, impact } of [
     {
