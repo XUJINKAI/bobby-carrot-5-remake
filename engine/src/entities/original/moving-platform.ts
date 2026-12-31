@@ -11,18 +11,18 @@ import {
   accrueActionDeadline,
   consumeActionDeadline,
 } from "../../world/action/ActionDeadline.js";
-import type { Behavior } from "../../world/behavior/Behavior.js";
+import type { Behavior, BehaviorContext, PassageResult } from "../../world/behavior/Behavior.js";
 import type { WorldCommandApi } from "../../world/behavior/CommandQueue.js";
 import type { WorldQueryApi } from "../../world/behavior/WorldQueryApi.js";
 import type {
   EntityId,
   EntityInstance,
 } from "../../world/entity/EntityInstance.js";
-import { createMovingPlatformSupportBehavior } from "../behaviors/moving-platform-support.js";
 import {
   MOVEMENT,
   resolveActionMovementCadenceMs,
 } from "../movement/MovementTuning.js";
+import { isBobbyFlying } from "../player/BobbyState.js";
 import { stopBobbyMovement } from "../player/BobbyMovement.js";
 import {
   consumeWindFocusPending,
@@ -34,6 +34,7 @@ import {
   leafLaunchRoute,
   nextLeafRoute,
 } from "./leaf-movement.js";
+import { movingPlatformTimingSource } from "./moving-platform-collision.js";
 
 const MOVING_ENTITY_ACTION = "moving-entity";
 export const MOVING_PLATFORM_SUPPORT_HEIGHT_PX = 12;
@@ -44,20 +45,56 @@ type MovingEntityState = {
   launchDirection: Direction | null;
 };
 
-/** 原版 Leaf / Cloud 在通用承载规则之上共用同一移动 Action 生命周期。 */
-export const movingPlatformBehavior: Behavior = createMovingPlatformSupportBehavior({
-  onArrive({ actor, self, direction, query, commands }) {
-    if (
-      !direction ||
-      !query.entityHasFact(actor.id, "player") ||
-      self.entity.type !== MapEntityTypeId.LEAF ||
-      self.entity.state?.moving === true ||
-      query.motionForEntity(self.entity.id)?.status === "running"
-    )
-      return;
+/** 进格时平台等待乘客，抵达后携带同一组人。飞过平台的角色仍由飞行过程驱动。 */
+function platformPassengers(query: WorldQueryApi, platform: Readonly<EntityInstance>) {
+  return query.entitiesWithFact("player").filter(
+    (actor) =>
+      actor.anchor.x === platform.anchor.x &&
+      actor.anchor.y === platform.anchor.y &&
+      !isBobbyFlying(actor.state),
+  );
+}
 
-    // 登叶即交还地面移动权，能否漂流由荷叶独立判断。见 original-passage.md 第 8 节。
+function boardingPassage({ actor, self, query }: BehaviorContext): PassageResult {
+  if (!query.entityHasFact(actor.id, "player"))
+    return { passable: false, reason: "moving-entity-collision" };
+  const moving = self.entity.state?.moving === true ||
+    query.motionForEntity(self.entity.id)?.status === "running";
+  return moving
+    ? { passable: false, reason: "moving-entity-in-motion" }
+    : { passable: true, reason: "moving-platform-support" };
+}
+
+export const movingPlatformBehavior: Behavior = {
+  id: "moving-platform-support",
+  planMovement(context) {
+    const { actor, query, to } = context;
+    const timingSourceEntityId = movingPlatformTimingSource(context);
+    return {
+      passage: "unrestricted",
+      lifecycle: { source: [], target: [] },
+      companions: platformPassengers(query, actor).map((passenger) => ({
+        entityId: passenger.id,
+        to,
+        cause: { type: "carry" as const, carrierId: actor.id },
+        updateDirection: false,
+      })),
+      ...(timingSourceEntityId === null ? {} : { timingSourceEntityId }),
+      reason: "moving-platform-passage",
+    };
+  },
+  canEnter: boardingPassage,
+  canLeave({ actor, query }) {
+    return query.entityHasFact(actor.id, "player")
+      ? { passable: true, reason: "leave-moving-platform-support" }
+      : undefined;
+  },
+  onArrive(context) {
+    if (!boardingPassage(context).passable) return;
+    const { actor, self, direction, query, commands } = context;
+    // 搭乘先结束角色续行，荷叶再尝试启动。见 docs/reference/original-passage.md 第 9 节。
     stopBobbyMovement(commands, actor.id);
+    if (self.entity.type !== MapEntityTypeId.LEAF || !direction) return;
     const launch = leafLaunchRoute(leafCurrentAt(query, self.entity.anchor), direction);
     if (!launch) return;
 
@@ -82,7 +119,7 @@ export const movingPlatformBehavior: Behavior = createMovingPlatformSupportBehav
     });
     commands.startAction(createMovingEntityAction(self.entity.id, cellMs));
   },
-});
+};
 
 export const movingEntityAction: RuntimeActionDefinition = {
   kind: MOVING_ENTITY_ACTION,
@@ -99,7 +136,9 @@ export const movingEntityAction: RuntimeActionDefinition = {
     accrueActionDeadline(action, time);
     if (
       query.motionForEntity(entityId)?.status === "running" ||
-      coLocatedPlayerIsMoving(query, entity)
+      platformPassengers(query, entity).some(
+        (actor) => query.motionForEntity(actor.id)?.status === "running",
+      )
     )
       return "running";
 
@@ -194,18 +233,6 @@ function automaticMovementMs(
   return isCloud(entity.type)
     ? MOVEMENT.cloud.cellMs
     : leafCurrentAt(query, entity.anchor)?.movement.cellMs ?? null;
-}
-
-function coLocatedPlayerIsMoving(
-  query: WorldQueryApi,
-  platform: Readonly<EntityInstance>,
-): boolean {
-  return query.entitiesWithFact("player").some(
-    (actor) =>
-      actor.anchor.x === platform.anchor.x &&
-      actor.anchor.y === platform.anchor.y &&
-      query.motionForEntity(actor.id)?.status === "running",
-  );
 }
 
 function stopMovingEntity(

@@ -30,6 +30,7 @@ export const MOVEMENT = {
     continuationCells: 3,
   },
   flight: continuous(ORIGINAL.fastMs),
+  windmill: { rangeCells: 3 },
   cloud: continuous(ORIGINAL.normalMs),
   leaf: {
     normal: continuous(ORIGINAL.normalMs),

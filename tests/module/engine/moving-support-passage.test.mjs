@@ -69,6 +69,40 @@ test("Leaf 可经过覆盖水面的 Beanstalk", () => {
   assert.equal(world.entity(leaf.id).state?.moving, true);
 });
 
+test("云朵起步时，正从同格飞过的 Bobby 仍按飞行方向前进", () => {
+  const world = new World({
+    schemaVersion: 1,
+    width: 5,
+    height: 4,
+    entities: [
+      ...[0, 1, 3, 4].map((x) => ({ type: "grass", variant: "ts-6-15", x, y: 2 })),
+      { type: "bobby", x: 0, y: 2, stackOrder: 1 },
+      { type: "whirlwind", x: 1, y: 2, stackOrder: 1 },
+      { type: "landing", x: 3, y: 2, stackOrder: 1 },
+      { type: "starfield", x: 2, y: 2, variant: "empty" },
+      { type: "starfield", x: 2, y: 1, variant: "empty" },
+      { type: "cloud", x: 2, y: 2, color: "red", stackOrder: 1 },
+      { type: "windmill", x: 2, y: 3, direction: "up" },
+      { type: "wind-switch", x: 1, y: 3, direction: "up", active: true },
+    ],
+  });
+  const actor = world.query.entitiesWithFact("player")[0];
+  const cloud = world.query.entitiesWithFact("moving-platform")[0];
+  world.entities.require(actor.id).state = { kite: true };
+  assert.ok(move(world, actor.id, "right").moves[0].moved);
+  const stepMs = MOVEMENT.flight.cellMs;
+  world.update({ tick: 1, stepMs });
+  assert.deepEqual(world.entity(actor.id).anchor, world.entity(cloud.id).anchor);
+  const crossing = world.update({ tick: 2, stepMs });
+  assert.deepEqual(crossing.moves.map((step) => step.moved), [true, true]);
+  assert.deepEqual(world.entity(cloud.id).anchor, { x: 2, y: 1 });
+  assert.deepEqual(world.entity(actor.id).anchor, { x: 3, y: 2 });
+  assert.equal(world.entity(actor.id).state.flying, true);
+  world.update({ tick: 3, stepMs });
+  assert.deepEqual(world.entity(actor.id).anchor, { x: 4, y: 2 });
+  assert.equal(world.entity(actor.id).state.flying, false);
+});
+
 test("Cloud stops before Plank but may enter Cloud Grid infrastructure", () => {
   const world = new World({
     schemaVersion: 1,

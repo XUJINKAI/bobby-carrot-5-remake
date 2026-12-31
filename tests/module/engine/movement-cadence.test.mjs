@@ -10,6 +10,7 @@ test("移动参数保留各对象的独立调节点和原版实测基准", () =>
     bobby: { cellMs: 350 },
     speed: { cellMs: 175, quantizeActionMotion: true, continuationCells: 3 },
     flight: { cellMs: 208, quantizeActionMotion: true },
+    windmill: { rangeCells: 3 },
     cloud: { cellMs: 416, quantizeActionMotion: true },
     leaf: {
       normal: { cellMs: 416, quantizeActionMotion: true },

@@ -5,7 +5,7 @@ import {
 } from "@bobby/model";
 import type { WorldCommandApi } from "../../world/behavior/CommandQueue.js";
 import type { WorldQueryApi } from "../../world/behavior/WorldQueryApi.js";
-import type { EntityInstance } from "../../world/entity/EntityInstance.js";
+import type { CellPosition, EntityInstance } from "../../world/entity/EntityInstance.js";
 import {
   MOVEMENT,
   type ActionMovementCadence,
@@ -15,6 +15,8 @@ import {
   selectPlatformRoute,
   type PlatformRouteResult,
 } from "./moving-platform-collision.js";
+
+const WIND_PRIORITY: readonly Direction[] = ["up", "down", "left", "right"];
 
 export interface CloudRoute {
   direction: Direction;
@@ -26,28 +28,44 @@ export function nextCloudRoute(
   query: WorldQueryApi,
   entity: Readonly<EntityInstance>,
 ): PlatformRouteResult<CloudRoute> {
-  const currentDirection = directionState(entity.direction) ?? "right";
-  const windDirections = activeWindDirectionsAt(
-    query,
-    entity.anchor,
-    entity.state?.moving === true ? currentDirection : null,
-  );
-  const candidates = windDirections.map((direction) => ({ direction, fromWind: true }));
-  if (entity.state?.moving === true)
-    candidates.push({ direction: currentDirection, fromWind: false });
+  const currentDirection = entity.state?.moving === true ? entity.direction : undefined;
+  const switches = query.entitiesMatching({
+    kind: "type",
+    value: MapEntityTypeId.WIND_SWITCH,
+  }).filter((item) => item.state?.active === true);
+  const windmills = switches.length ? query.entitiesMatching({
+    kind: "type",
+    value: MapEntityTypeId.WINDMILL,
+  }) : [];
+
+  // 镜头抵达前风向已经阻挡逆行，抵达后才能推动云朵。见 original-passage.md 第 6 节。
+  function windAt(cell: CellPosition, direction: Direction, requireReady = false) {
+    return switches.some((item) =>
+      item.direction === direction && (!requireReady || item.state?.windPending !== true)
+    ) && windmills.some((mill) =>
+      mill.direction === direction && insideWindRange(cell, mill.anchor, direction)
+    );
+  }
+
+  const candidates = WIND_PRIORITY.filter((direction) =>
+    direction !== currentDirection && windAt(entity.anchor, direction, true)
+  ).map((direction) => ({ direction }));
+  if (currentDirection) candidates.push({ direction: currentDirection });
   const route = selectPlatformRoute(
     query,
     entity,
     candidates,
     "sky",
-    (target, direction) => !windAppliesAt(query, target, oppositeDirection(direction)),
+    (target, direction) => !windAt(target, oppositeDirection(direction)),
   );
   if (!route || route === "waiting") return route;
   const { direction } = route;
   return {
     direction,
     movement: MOVEMENT.cloud,
-    windFocusHandoff: route.fromWind && windFocusPending(query, direction),
+    windFocusHandoff: direction !== currentDirection && switches.some(
+      (item) => item.direction === direction && item.state?.windFocusPending === true,
+    ),
   };
 }
 
@@ -90,101 +108,16 @@ export function cloudColor(
   return value === "purple" || value === "green" ? value : "red";
 }
 
-function activeWindDirectionsAt(
-  query: WorldQueryApi,
-  cell: { x: number; y: number },
-  currentDirection: Direction | null,
-): Direction[] {
-  const directions: readonly Direction[] = ["up", "down", "left", "right"];
-  return directions.filter(
-    (direction) =>
-      direction !== currentDirection &&
-      windAppliesAt(query, cell, direction, true),
-  );
-}
-
-function windFocusPending(query: WorldQueryApi, direction: Direction): boolean {
-  return query.entitiesMatching({
-    kind: "type",
-    value: MapEntityTypeId.WIND_SWITCH,
-  }).some(
-    (entity) =>
-      entity.direction === direction &&
-      entity.state?.active === true &&
-      entity.state.windFocusPending === true,
-  );
-}
-
-function windAppliesAt(
-  query: WorldQueryApi,
-  cell: { x: number; y: number },
-  direction: Direction,
-  requireReady = false,
-): boolean {
-  if (!windEnabled(query, direction, requireReady)) return false;
-  return windmillsFor(query, direction).some((windmill) =>
-    insideWindRange(cell, windmill.anchor, direction)
-  );
-}
-
-function windEnabled(
-  query: WorldQueryApi,
-  direction: Direction,
-  requireReady: boolean,
-): boolean {
-  return query.entitiesMatching({
-    kind: "type",
-    value: MapEntityTypeId.WIND_SWITCH,
-  }).some(
-    (entity) =>
-      entity.type === MapEntityTypeId.WIND_SWITCH &&
-      entity.direction === direction &&
-      entity.state?.active === true &&
-      (!requireReady || entity.state.windPending !== true),
-  );
-}
-
-function windmillsFor(
-  query: WorldQueryApi,
-  direction: Direction,
-): readonly Readonly<EntityInstance>[] {
-  return query.entitiesMatching({
-    kind: "type",
-    value: MapEntityTypeId.WINDMILL,
-  }).filter(
-    (entity) =>
-      entity.type === MapEntityTypeId.WINDMILL &&
-      entity.direction === direction,
-  );
-}
-
 function insideWindRange(
-  cell: { x: number; y: number },
-  windmill: { x: number; y: number },
+  cell: CellPosition,
+  windmill: CellPosition,
   direction: Direction,
 ): boolean {
-  if (direction === "up")
-    return cell.x === windmill.x &&
-      cell.y >= windmill.y - 3 &&
-      cell.y < windmill.y;
-  if (direction === "down")
-    return cell.x === windmill.x &&
-      cell.y > windmill.y &&
-      cell.y <= windmill.y + 3;
-  if (direction === "left")
-    return cell.y === windmill.y &&
-      cell.x >= windmill.x - 3 &&
-      cell.x < windmill.x;
-  return cell.y === windmill.y &&
-    cell.x > windmill.x &&
-    cell.x <= windmill.x + 3;
-}
-
-function directionState(value: unknown): Direction | null {
-  return value === "up" ||
-      value === "down" ||
-      value === "left" ||
-      value === "right"
-    ? value
-    : null;
+  const dx = cell.x - windmill.x;
+  const dy = cell.y - windmill.y;
+  const { rangeCells } = MOVEMENT.windmill;
+  if (direction === "up") return dx === 0 && dy < 0 && -dy <= rangeCells;
+  if (direction === "down") return dx === 0 && dy > 0 && dy <= rangeCells;
+  if (direction === "left") return dy === 0 && dx < 0 && -dx <= rangeCells;
+  return dy === 0 && dx > 0 && dx <= rangeCells;
 }

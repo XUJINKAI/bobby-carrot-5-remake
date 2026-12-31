@@ -215,7 +215,7 @@ terrain 允许后，object 按下表判断：
 
 ### 登叶与续行
 
-- Bobby 刚登上停止且对齐的荷叶时，[`H()` 的登叶处理](../../original/reverse-engineering/bytecode/up09/methods/gameplay-H.javap.txt#L154-L161)（偏移 292～305）先消耗 `justMounted`（`bh`）并清零加速余量 `aN`，再按进入方向尝试启动。因此即使荷叶原地停留，地面加速也已结束。
+- Bobby 登叶时先完成[搭乘交接](#bobby-查询与搭乘)，再按进入方向尝试启动。
 - 启动还检查荷叶当前格：不能逆当前潮流或逆瀑布启动；然后检查下一格 terrain / object 与动态实体碰撞。
 - `P()` 在格边界优先尝试沿当前格潮流方向移动；瀑布优先尝试向下。成功规划瀑布向下移动时启用 6px/step，其余普通移动使用 3px/step。
 - 正在漂流的荷叶遇到水流改向时，若水流方向规划失败，还会尝试沿原方向继续；最终没有下一格移动才停止。
@@ -236,7 +236,8 @@ terrain 允许后，object 按下表判断：
 
 ### Bobby 查询与搭乘
 
-- 玩家格通行函数在 terrain / object 之前寻找目标格 Stopped 且像素完全对齐的 Cloud / Leaf；非驾驶 Bobby 命中时记录搭乘关系并直接允许。
+- 玩家格通行函数在 terrain / object 之前寻找目标格 Stopped 且像素完全对齐的 Cloud / Leaf。非驾驶 Bobby 命中时[记录载体和刚搭乘标记](../../original/reverse-engineering/bytecode/up09/a.javap.txt#L12130-L12165)（`az`、`bh`）并直接允许。
+- [`H()` 偏移 292～351](../../original/reverse-engineering/bytecode/up09/methods/gameplay-H.javap.txt#L154-L186) 先消费 `bh` 并清零加速余量 `aN`，随后才判断载体类型。登云和登叶都结束地面加速，只有荷叶会尝试按登上时的方向启动。云朵由风驱动。
 - 共用像素碰撞 helper 的 Bobby 分支使用 `selfIndex == -1`：将每个动态实体按方向和剩余像素推到本段运动的终点，再与 Bobby 候选矩形比较。它与停止实体搭乘查询是两个入口，应按调用位置区分。
 - 已搭乘时，载体每次像素移动给 Bobby 添加同样的增量。
 

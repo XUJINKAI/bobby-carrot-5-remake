@@ -26,9 +26,12 @@ function play(level, hz) {
       if (tick === 0) assert.equal(result.moves[0]?.moved, true);
       events.push(...result.events.map((event) => event.type));
       for (const motion of result.motions) {
-        if (motion.cause.type === "forced") motions.push(motion.cause.mechanism);
-        if (motion.cause.type !== "forced" || motion.cause.mechanism !== "leaf") continue;
+        if (motion.cause.type !== "forced") continue;
+        const { mechanism } = motion.cause;
+        motions.push(mechanism);
+        if (mechanism !== "leaf" && mechanism !== "cloud") continue;
         const passenger = result.motions.find((item) => item.entityId === actor.id);
+        assert.ok(passenger, `${mechanism} 启动时应带上乘客`);
         assert.deepEqual(passenger.cause, { type: "carry", carrierId: motion.entityId });
         assert.deepEqual(passenger.to, motion.to);
         assert.equal(passenger.durationMs, motion.durationMs);
@@ -45,6 +48,31 @@ function play(level, hz) {
 }
 
 for (const hz of [30, 60, 120]) {
+  test(`加速滑冰开风车后登云，随风经过异色停靠点并停在同色点（${hz}Hz）`, () => {
+    const press = play(readMap("speed-cloud"), hz);
+    const drift = press("up");
+    assert.deepEqual(drift.motions, ["speed", "ice", "speed", "cloud", "cloud", "cloud"]);
+    assert.deepEqual(drift.anchor, { x: 3, y: 1 });
+    assert.deepEqual(drift.events, []);
+    assert.equal(press("right").completed, true);
+  });
+
+  test(`加速登上静止云朵后等待手动下云（${hz}Hz）`, () => {
+    const level = readMap("speed-cloud");
+    const press = play(level, hz);
+    const stop = press("down");
+    assert.deepEqual(stop.motions, ["speed"]);
+    assert.deepEqual(stop.anchor, { x: 1, y: 6 });
+    assert.deepEqual(stop.events, []);
+    assert.deepEqual(press("right").anchor, { x: 2, y: 6 });
+
+    // 云前方换成天空，登云仍应正常停稳，保留加速会额外触发撞击。
+    const bank = level.entities.find((entity) => entity.x === 2 && entity.y === 6);
+    bank.type = "starfield";
+    bank.variant = "empty";
+    assert.deepEqual(play(level, hz)("down"), stop);
+  });
+
   test(`加速滑冰登叶后随水流转向，靠岸后手动下叶（${hz}Hz）`, () => {
     const press = play(readMap("speed-leaf"), hz);
     const drift = press("up");

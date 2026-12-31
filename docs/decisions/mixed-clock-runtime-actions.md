@@ -54,6 +54,7 @@ runtime.timing = {
 割草机与驾驶者共享同一条运动时间线。
 
 `MOVEMENT.flight`、`MOVEMENT.cloud` 和 `MOVEMENT.leaf` 分别引用原版实测基准。
+`MOVEMENT.windmill.rangeCells` 控制风车正前方的作用格数，云朵起步、逆风阻挡和风效绘制共用这个范围。
 `MOVEMENT.fireball` 的帧时长和终止时间由它自己的整格时长折半得到。
 `continuous()` 为逐格续行启用量化，`MOVEMENT.bean` 按生长时间累计。
 
@@ -90,7 +91,7 @@ Speed / Ice 中点 ────▶ 地面续行 ──▶ 格末按地形、方�
 Whirlwind 中点 ──────▶ 起飞准备 ──▶ 抵达后按飞行方向逐格续行
 Landing 抵达 ────────▶ 落地续步 ──▶ 按角色步速尝试前进一格
 Portal 中点 ─────────▶ 切换出口 ──▶ 按入格时长尝试前进一格
-Leaf 抵达 ───────────▶ 结束地面续行 ▶ 荷叶按水路移动，携带同格乘客
+Leaf / Cloud 抵达 ──▶ 结束地面续行 ─▶ 载体决定下一步并携带乘客
                                             │
                          每次只发出一个 MoveIntent
                                             ▼
@@ -114,10 +115,14 @@ Portal 在中点提交重定位和出口续步。出口续步只占用下一次�
 续按和节拍误差，等出口运动完成后再计算下一步。独立的出口续步随移动结果结算。
 通行和受阻规则见 [Portal](../extensions.md#portal)。
 
-登叶时先结束该角色的 `bobby-movement`，再由荷叶决定能否启动。荷叶的
-`moving-entity` 保存首步方向和计时。水流上已有等待中的过程时，`onRepeat`
-沿用其 ID，从登叶时重新计时。首步尝试结束后由当前水流和漂流方向决定续行。
-乘客随平台同步移动，靠岸后由玩家操作下叶。水路规则见[登叶与续行](../reference/original-passage.md#登叶与续行)。
+登上荷叶或云朵时，先结束该角色的 `bobby-movement`。平台的 `moving-entity`
+负责下一步。等待乘客入格和发出携带请求都通过 `platformPassengers` 选取同格的地面角色，
+飞过平台的角色由飞行过程继续驱动。停靠后由玩家操作离开。
+
+- [荷叶](../reference/original-passage.md#登叶与续行)保存首步方向和计时。水流上已有等待中的过程时，
+  `onRepeat` 沿用其 ID，从登叶时重新计时。首步尝试结束后由当前水流和漂流方向决定续行。
+- [云朵](../reference/original-passage.md#6-cloud)在风向生效后起步，离开风区后可沿原方向移动，
+  抵达同色停靠点时停止。登云方向只决定角色朝向。
 
 Entity 专属 RuntimeAction 与对应的 `EntityModule` 一起注册，World 内置动作提供通用的 `delay`。
 

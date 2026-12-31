@@ -1,6 +1,7 @@
 import { MapEntityTypeId, type Direction } from "@bobby/model";
 import type { WorldQueryApi } from "../../world/behavior/WorldQueryApi.js";
-import type { CellPosition, EntityInstance } from "../../world/entity/EntityInstance.js";
+import type { MovementPlanningContext } from "../../world/movement/MovementPlan.js";
+import type { CellPosition, EntityId, EntityInstance } from "../../world/entity/EntityInstance.js";
 
 export type PlatformRouteResult<Route> = Route | "waiting" | null;
 
@@ -57,6 +58,26 @@ function platformOccupancy(
     waiting = true;
   }
   return waiting ? "waiting" : "clear";
+}
+
+/** 后车不慢于前车且即将追上时，直接接入前车的连续移动时间线。 */
+export function movingPlatformTimingSource({
+  actor, cause, direction, to, query,
+}: MovementPlanningContext): EntityId | null {
+  const cadenceMs = cause.type === "forced" ? cause.cadenceMs : undefined;
+  for (const candidate of query.entitiesWithFact("moving-platform")) {
+    if (candidate.id === actor.id) continue;
+    const motion = query.motionForEntity(candidate.id);
+    if (
+      motion?.status === "running" &&
+      motion.direction === direction &&
+      motion.from.x === to.x &&
+      motion.from.y === to.y &&
+      (cadenceMs === undefined || cadenceMs <= motion.durationMs)
+    )
+      return candidate.id;
+  }
+  return null;
 }
 
 function addDirection(
