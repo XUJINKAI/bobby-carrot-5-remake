@@ -83,15 +83,16 @@ onLeave / onEnter 的移动必须产生 semantic `MoveIntent`，再交回 World 
 继续走 `CommandQueue`；RuntimeAction 不提交宿主 effect intent。低层 `move` command 只用于
 resolver 已经批准后的 transaction commit。
 
-Speed 与 Ice 共用同一条按角色推进的续行过程。
+Bobby 的地面续行、飞行和落地续步共用一个按角色推进的 `bobby-movement`。
 
 ```text
-首次进入 Speed / Ice ──中点──▶ bobby-movement(owner = Bobby)
-                                 │
-        ┌── WorldMotion 到达 ──▶ 格末读取地形、方向、加速余量 ──停止──▶ 结束
-        │                        │ 续行
-        │                        ▼
-        └─────── 通行成功 ────── World 裁决 MoveIntent ──受阻──▶ 结束
+Speed / Ice 中点 ────▶ 地面续行 ──▶ 格末按地形、方向和加速余量决定下一步
+Whirlwind 中点 ──────▶ 起飞准备 ──▶ 抵达后按飞行方向逐格续行
+Landing 抵达 ────────▶ 落地续步 ──▶ 按角色步速尝试前进一格
+                                            │
+                         每次只发出一个 MoveIntent
+                                            ▼
+                          World 裁决通行并推进 WorldMotion
 ```
 
 Speed 与 Ice 在中点提出地面续行请求。Bobby 注册 `bobby-movement`，重复接触通过
@@ -99,6 +100,12 @@ Speed 与 Ice 在中点提出地面续行请求。Bobby 注册 `bobby-movement`�
 WorldMotion 到达后由 `resolveGroundStep` 计算下一步。Speed 提供方向和加速余量，Ice 保持方向并在加速有效时
 补满余量。普通滑冰继承入场速度。每步的 `mechanism` 描述出发格的动作，角色的
 `speedBoost` 独立决定加速表现。规则依据见[原版运行时动画](../reference/runtime-animation.md)。
+
+Whirlwind 在入格中点接管，清空地面续行和节拍余量。原入格运动继续到达终点，
+此时 Bobby 清除加速表现，`flying` 同时决定通行、续行和姿势。
+每段飞行直接等 WorldMotion 到达，再用 `MOVEMENT.flight` 计算下一格时长。
+Landing 在中点开始下降，抵达时结束飞行并请求一次续步。该步以
+`complete + intents` 交给 World 裁决，受阻时产生一次撞击，进入新地形时由新接触决定后续移动。
 
 Entity-specific RuntimeAction 应与对应 `EntityModule` 共置并由 builtin module registry 组合；`world/action/builtinActions.ts` 只保留 delay / delayed-move 之类与具体机关无关的通用过程。
 

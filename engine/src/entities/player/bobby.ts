@@ -163,6 +163,31 @@ const bobbyVisual = {
       });
     }
 
+    // 原版在进入 Whirlwind 的后半格仍绘制普通 Bobby，只通过 aW 分阶段上抬；
+    // 抵达后才切换 b9.png。逆向依据见 docs/reference/runtime-animation.md。
+    if (context.entity.state?.flightTransition === "takeoff") {
+      return composition(context, {
+        asset: BOBBY_VISUAL_ASSETS.move[direction],
+        frameColumns: 8,
+        frameRows: 1,
+        frameIndex: context.runtime?.moving
+          ? resolveWalkingFrame(rawProgress)
+          : BOBBY_STANDING_FRAME,
+      });
+    }
+
+    if (
+      isBobbyFlying(context.entity.state) ||
+      context.entity.state?.flightTransition === "landing"
+    ) {
+      return composition(context, {
+        asset: BOBBY_VISUAL_ASSETS.kite,
+        frameColumns: 4,
+        frameRows: 1,
+        frameIndex: DIRECTION_COLUMN[direction],
+      });
+    }
+
     const iceSlidePose = usesIceSlidePose(context, rawProgress);
     const mountId = bobbyMountId(context.entity.state);
     const mount = mountId === null ? undefined : context.query.entity(mountId);
@@ -213,31 +238,6 @@ const bobbyVisual = {
         frameColumns: 8,
         frameRows: 1,
         frameIndex: BOBBY_STANDING_FRAME,
-      });
-    }
-
-    // 原版在进入 Whirlwind 的后半格仍绘制普通 Bobby，只通过 aW 分阶段上抬；
-    // 抵达后才切换 b9.png。逆向依据见 docs/reference/runtime-animation.md。
-    if (context.entity.state?.flightTransition === "takeoff") {
-      return composition(context, {
-        asset: BOBBY_VISUAL_ASSETS.move[direction],
-        frameColumns: 8,
-        frameRows: 1,
-        frameIndex: context.runtime?.moving
-          ? resolveWalkingFrame(rawProgress)
-          : BOBBY_STANDING_FRAME,
-      });
-    }
-
-    if (
-      isBobbyFlying(context.entity.state) ||
-      context.entity.state?.flightTransition === "landing"
-    ) {
-      return composition(context, {
-        asset: BOBBY_VISUAL_ASSETS.kite,
-        frameColumns: 4,
-        frameRows: 1,
-        frameIndex: DIRECTION_COLUMN[direction],
       });
     }
 

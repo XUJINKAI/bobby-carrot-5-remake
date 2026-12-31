@@ -1,23 +1,7 @@
 import { MapEntityTypeId } from "@bobby/model";
-import type {
-  RuntimeActionDefinition,
-  RuntimeActionSpec,
-} from "../../world/action/RuntimeAction.js";
-import {
-  accrueActionDeadline,
-  consumeActionDeadline,
-} from "../../world/action/ActionDeadline.js";
-import type { Behavior } from "../../world/behavior/Behavior.js";
-import { createDelayedMoveRuntimeAction } from "../../world/action/builtinActions.js";
-import type { EntityId } from "../../world/entity/EntityInstance.js";
-import type {
-  EntityModule,
-  EntityModuleDefinition,
-} from "../EntityModule.js";
-import {
-  MOVEMENT,
-  resolveActionMovementCadenceMs,
-} from "../movement/MovementTuning.js";
+import type { Behavior, BehaviorContext } from "../../world/behavior/Behavior.js";
+import type { EntityModule, EntityModuleDefinition } from "../EntityModule.js";
+import { createBobbyMovement } from "../player/BobbyMovement.js";
 import {
   bobbyMountId,
   isBobbyFlying,
@@ -30,28 +14,24 @@ import {
   originalModule,
 } from "./module.js";
 
-const FLIGHT_ACTION = "kite-flight";
+function takeoffPassage({ actor, query }: BehaviorContext) {
+  if (
+    !query.entityHasFact(actor.id, "player") ||
+    bobbyMountId(actor.state) !== null ||
+    isBobbyFlying(actor.state)
+  )
+    return { passable: false, reason: "whirlwind-collision" };
+  return readBobbyInventory(actor.state).kite
+    ? { passable: true, reason: "kite-takeoff" }
+    : { passable: false, reason: "whirlwind-needs-kite" };
+}
 
 const whirlwindBehavior: Behavior = {
   id: "kite-takeoff",
-  canEnter({ actor, query }) {
-    if (
-      !query.entityHasFact(actor.id, "player") ||
-      bobbyMountId(actor.state) !== null ||
-      isBobbyFlying(actor.state)
-    )
-      return { passable: false, reason: "whirlwind-collision" };
-    return readBobbyInventory(actor.state).kite
-      ? { passable: true, reason: "kite-takeoff" }
-      : { passable: false, reason: "whirlwind-needs-kite" };
-  },
-  onTouch({ actor, self, query, commands }) {
-    if (
-      !query.entityHasFact(actor.id, "player") ||
-      bobbyMountId(actor.state) !== null ||
-      readBobbyInventory(actor.state).kite
-    )
-      return;
+  canEnter: takeoffPassage,
+  onTouch(context) {
+    if (takeoffPassage(context).reason !== "whirlwind-needs-kite") return;
+    const { actor, self, commands } = context;
     commands.emit({
       type: "missing-item",
       actorId: actor.id,
@@ -61,15 +41,11 @@ const whirlwindBehavior: Behavior = {
       data: { item: "kite" },
     });
   },
-  onEnter({ actor, self, query, commands }) {
-    if (
-      !query.entityHasFact(actor.id, "player") ||
-      bobbyMountId(actor.state) !== null ||
-      isBobbyFlying(actor.state) ||
-      !readBobbyInventory(actor.state).kite
-    )
-      return;
+  onEnter(context) {
+    if (!takeoffPassage(context).passable) return;
+    const { actor, self, commands } = context;
     commands.setState(actor.id, patchBobbyFlight(actor.state, false, "takeoff"));
+    commands.startAction(createBobbyMovement(actor.id));
     commands.emit({
       type: "kite-takeoff-started",
       entityId: actor.id,
@@ -84,7 +60,6 @@ const whirlwindBehavior: Behavior = {
     )
       return;
     commands.setState(actor.id, patchBobbyFlight(actor.state, true));
-    commands.startAction(createFlightAction(actor.id));
     commands.emit({ type: "kite-airborne", entityId: actor.id });
   },
 };
@@ -111,76 +86,11 @@ const landingBehavior: Behavior = {
     commands.emit({ type: "kite-landed", entityId: actor.id });
     const runoutDirection = direction ?? actor.direction;
     if (!runoutDirection) return;
-    commands.startAction(
-      createDelayedMoveRuntimeAction(actor.id, runoutDirection, 0, {
-        mechanism: "flight-landing",
-        sourceEntityId: self.entity.id,
-        blocksInput: true,
-        impactOnBlocked: true,
-      }),
-    );
-  },
-};
-
-const flightAction: RuntimeActionDefinition = {
-  kind: FLIGHT_ACTION,
-  update({ action, time, query }) {
-    const actorId = action.ownerEntityId;
-    if (actorId === undefined) return "complete";
-    const actor = query.entity(actorId);
-    if (!actor || !isBobbyFlying(actor.state)) return "complete";
-    accrueActionDeadline(action, time);
-    if (query.motionForEntity(actorId)?.status === "running") return "running";
-
-    if (!consumeActionDeadline(
-      action,
-      MOVEMENT.flight.cellMs,
-      time.stepMs / 2,
-    ))
-      return "running";
-    const direction = actor.direction;
-    if (!direction) return "complete";
-    return {
-      status: "running",
-      intents: [
-        {
-          type: "move",
-          actorId,
-          direction,
-          cause: {
-            type: "forced",
-            mechanism: "flight",
-            cadenceMs: resolveActionMovementCadenceMs(
-              action,
-              MOVEMENT.flight,
-              time.stepMs,
-            ),
-          },
-        },
-      ],
-    };
-  },
-  onIntentResult({ action, result, query, commands }) {
-    if (result.moved) return;
-    const actorId = action.ownerEntityId;
-    const actor = actorId === undefined ? undefined : query.entity(actorId);
-    if (actor) {
-      commands.emit({
-        type: "flight-path-invalid",
-        entityId: actor.id,
-        x: actor.anchor.x,
-        y: actor.anchor.y,
-        reason: result.passage.reason,
-      });
-    }
-    commands.cancelAction(action.id);
-  },
-  onCancel({ action, reason, query, commands }) {
-    if (reason === "owner-destroyed") return;
-    const actorId = action.ownerEntityId;
-    const actor = actorId === undefined ? undefined : query.entity(actorId);
-    if (actor)
-      commands.setState(actor.id, patchBobbyFlight(actor.state, false));
+    commands.startAction(createBobbyMovement(actor.id, {
+      kind: "flight-landing",
+      direction: runoutDirection,
+      sourceEntityId: self.entity.id,
+    }));
   },
 };
 
@@ -190,16 +100,11 @@ const whirlwindDefinition: EntityModuleDefinition = {
   presentation: { name: "Whirlwind" },
 };
 
-const whirlwindBase = originalModule(
+export const whirlwind: EntityModule = originalModule(
   whirlwindDefinition,
   atlasVisual(whirlwindDefinition, tileCell(MapEntityTypeId.WHIRLWIND)),
   [{ behavior: whirlwindBehavior }],
 );
-
-export const whirlwind: EntityModule = {
-  ...whirlwindBase,
-  runtimeActions: [flightAction],
-};
 
 const landingDefinition: EntityModuleDefinition = {
   type: MapEntityTypeId.LANDING,
@@ -212,15 +117,3 @@ export const landing: EntityModule = originalModule(
   atlasVisual(landingDefinition, tileCell(MapEntityTypeId.LANDING)),
   [{ behavior: landingBehavior }],
 );
-
-function createFlightAction(ownerEntityId: EntityId): RuntimeActionSpec {
-  return {
-    kind: FLIGHT_ACTION,
-    ownerEntityId,
-    blocksInput: true,
-    state: {
-      elapsedMs: MOVEMENT.flight.cellMs,
-      cadenceCarryMs: 0,
-    },
-  };
-}

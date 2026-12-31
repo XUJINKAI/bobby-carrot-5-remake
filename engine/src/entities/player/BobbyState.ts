@@ -128,6 +128,8 @@ export function patchBobbyFlight(
   transition: "takeoff" | "landing" | null = null,
 ): EntityState {
   const result: EntityState = { ...(state ?? {}), flying };
+  // 离地后速度由飞行决定。起飞的后半格仍保留入格时的加速状态。
+  if (flying) delete result.speedBoost;
   if (transition === null) delete result.flightTransition;
   else result.flightTransition = transition;
   return result;

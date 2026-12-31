@@ -1,26 +1,43 @@
 import type { Direction } from "@bobby/model";
 import type {
   RuntimeActionDefinition,
+  RuntimeActionResult,
   RuntimeActionSpec,
 } from "../../world/action/RuntimeAction.js";
 import type { BehaviorContext } from "../../world/behavior/Behavior.js";
-import type { WorldCommandApi } from "../../world/behavior/CommandQueue.js";
-import type { EntityId, EntityInstance } from "../../world/entity/EntityInstance.js";
+import type { EntityId } from "../../world/entity/EntityInstance.js";
+import type { MoveCause } from "../../world/movement/WorldIntent.js";
 import {
   MOVEMENT,
   resolveActionMovementCadenceMs,
 } from "../movement/MovementTuning.js";
-import { patchBobbySpeedBoost, readBobbySpeedBoost } from "./BobbyState.js";
+import {
+  isBobbyFlying,
+  patchBobbyFlight,
+  patchBobbySpeedBoost,
+  readBobbySpeedBoost,
+} from "./BobbyState.js";
 import { resolveGroundStep, surfaceAt } from "./GroundMovement.js";
 
 const BOBBY_MOVEMENT = "bobby-movement";
 
-type BobbyMovementState = {
+type SurfaceRun = {
+  kind: "surface";
   direction: Direction;
   slideMs: number;
   delayMs: number;
   remaining: number;
   sameDirectionRequested: boolean;
+};
+
+type GroundContinuation = SurfaceRun | {
+  kind: "flight-landing";
+  direction: Direction;
+  sourceEntityId: EntityId;
+};
+
+type BobbyMovementState = {
+  ground: GroundContinuation | null;
   cadenceCarryMs: number;
 };
 
@@ -45,32 +62,51 @@ export function createGroundMovement(
   slideMs: number = MOVEMENT.bobby.cellMs,
   delayMs = 0,
 ): RuntimeActionSpec {
+  return createBobbyMovement(ownerEntityId, {
+    kind: "surface",
+    direction,
+    slideMs,
+    delayMs,
+    remaining: 0,
+    sameDirectionRequested: false,
+  });
+}
+
+/** 起飞时清空地面续行，空中移动由角色的 flying 状态驱动。 */
+export function createBobbyMovement(
+  ownerEntityId: EntityId,
+  ground: GroundContinuation | null = null,
+): RuntimeActionSpec {
   return {
     kind: BOBBY_MOVEMENT,
     ownerEntityId,
     blocksInput: true,
-    state: {
-      direction,
-      slideMs,
-      delayMs,
-      remaining: 0,
-      sameDirectionRequested: false,
-      cadenceCarryMs: 0,
-    } satisfies BobbyMovementState,
+    state: { ground, cadenceCarryMs: 0 } satisfies BobbyMovementState,
   };
 }
 
-function clearBoost(owner: Readonly<EntityInstance>, commands: WorldCommandApi): void {
-  if (readBobbySpeedBoost(owner.state))
-    commands.setState(owner.id, patchBobbySpeedBoost(owner.state, null));
+function move(
+  actorId: EntityId,
+  direction: Direction,
+  cause: Extract<MoveCause, { type: "forced" }>,
+  status: "running" | "complete" = "running",
+): RuntimeActionResult {
+  return {
+    status,
+    intents: [{ type: "move", actorId, direction, cause }],
+  };
 }
 
 export const bobbyMovementAction: RuntimeActionDefinition = {
   kind: BOBBY_MOVEMENT,
 
   onRepeat(state, incoming) {
-    // 连续过格时只更新实际入格节拍，首格等待、续按与量化余量属于正在进行的过程。
-    if (typeof incoming.slideMs === "number") state.slideMs = incoming.slideMs;
+    const current = (state as BobbyMovementState).ground;
+    const next = (incoming as BobbyMovementState).ground;
+    // 连续过格只更新入格节拍。起飞、落地各自从新的节拍开始。
+    if (current?.kind === "surface" && next?.kind === "surface")
+      current.slideMs = next.slideMs;
+    else Object.assign(state, incoming);
   },
 
   onIntent({ action, intent, query }) {
@@ -80,6 +116,8 @@ export const bobbyMovementAction: RuntimeActionDefinition = {
       intent.actorId !== action.ownerEntityId
     )
       return;
+    const ground = (action.state as BobbyMovementState).ground;
+    if (ground?.kind !== "surface") return;
     const owner = query.entity(intent.actorId);
     const boost = readBobbySpeedBoost(owner?.state);
     if (!owner || !boost) return;
@@ -88,7 +126,7 @@ export const bobbyMovementAction: RuntimeActionDefinition = {
       intent.direction === boost.direction &&
       surfaceAt(query, owner.anchor)?.kind !== "speed"
     )
-      action.state.sameDirectionRequested = true;
+      ground.sameDirectionRequested = true;
     return "retry";
   },
 
@@ -97,7 +135,24 @@ export const bobbyMovementAction: RuntimeActionDefinition = {
     const owner = query.entity(action.ownerEntityId);
     if (!owner) return "complete";
     if (query.motionForEntity(owner.id)?.status === "running") return "running";
-    const state = action.state as BobbyMovementState;
+    // WorldMotion 已经承担整格计时。抵达后只为下一格量化一次时长。
+    if (isBobbyFlying(owner.state)) {
+      if (!owner.direction) return "complete";
+      return move(owner.id, owner.direction, {
+        type: "forced",
+        mechanism: "flight",
+        cadenceMs: resolveActionMovementCadenceMs(action, MOVEMENT.flight, time.stepMs),
+      });
+    }
+    const state = (action.state as BobbyMovementState).ground;
+    if (!state) return "complete";
+    if (state.kind === "flight-landing")
+      return move(owner.id, state.direction, {
+        type: "forced",
+        mechanism: state.kind,
+        sourceEntityId: state.sourceEntityId,
+      }, "complete");
+
     if (state.delayMs > 0) {
       state.delayMs -= time.stepMs;
       if (state.delayMs > time.stepMs / 2) return "running";
@@ -111,7 +166,8 @@ export const bobbyMovementAction: RuntimeActionDefinition = {
       state.sameDirectionRequested,
     );
     if (!step) {
-      clearBoost(owner, commands);
+      if (readBobbySpeedBoost(owner.state))
+        commands.setState(owner.id, patchBobbySpeedBoost(owner.state, null));
       return "complete";
     }
 
@@ -124,35 +180,39 @@ export const bobbyMovementAction: RuntimeActionDefinition = {
     const cadenceMs = step.boost?.phase === "full"
       ? resolveActionMovementCadenceMs(action, MOVEMENT.speed, time.stepMs)
       : step.boost ? undefined : state.slideMs;
-    return {
-      status: "running",
-      intents: [{
-        type: "move",
-        actorId: owner.id,
-        direction: step.direction,
-        cause: {
-          type: "forced",
-          ...(step.iceId === undefined
-            ? { mechanism: "speed" }
-            : { mechanism: "ice", sourceEntityId: step.iceId }),
-          ...(cadenceMs === undefined ? {} : { cadenceMs }),
-        },
-      }],
-    };
+    return move(owner.id, step.direction, {
+      type: "forced",
+      ...(step.iceId === undefined
+        ? { mechanism: "speed" }
+        : { mechanism: "ice", sourceEntityId: step.iceId }),
+      ...(cadenceMs === undefined ? {} : { cadenceMs }),
+    });
   },
 
-  onIntentResult({ action, result, query, commands }) {
-    const ownerId = action.ownerEntityId;
-    if (ownerId === undefined) return;
+  onIntentResult({ action, intent, result, query, commands }) {
     if (result.moved) return;
-    if (result.blocked && readBobbySpeedBoost(query.entity(ownerId)?.state))
-      commands.emit({ type: "speed-impact", entityId: ownerId });
-    commands.cancelAction(action.id);
+    const owner = query.entity(intent.actorId);
+    const ground = (action.state as BobbyMovementState).ground;
+    // 落地的最后一步由 Scheduler 结算完成，连续移动在失败时才需要显式取消。
+    if (ground?.kind !== "flight-landing") commands.cancelAction(action.id);
+    if (!owner || !result.blocked) return;
+    const position = { entityId: owner.id, ...owner.anchor };
+    if (isBobbyFlying(owner.state))
+      commands.emit({ type: "flight-path-invalid", ...position, reason: result.passage.reason });
+    else if (ground?.kind === "flight-landing")
+      commands.emit({ type: "forced-movement-impact", ...position, data: { mechanism: ground.kind } });
+    else if (readBobbySpeedBoost(owner.state))
+      commands.emit({ type: "speed-impact", entityId: owner.id });
   },
 
   onCancel({ action, reason, query, commands }) {
     if (reason === "owner-destroyed" || action.ownerEntityId === undefined) return;
     const owner = query.entity(action.ownerEntityId);
-    if (owner) clearBoost(owner, commands);
+    if (!owner) return;
+    const state = patchBobbySpeedBoost(owner.state, null);
+    if (isBobbyFlying(state) || state.flightTransition)
+      commands.setState(owner.id, patchBobbyFlight(state, false));
+    else if (readBobbySpeedBoost(owner.state))
+      commands.setState(owner.id, state);
   },
 };
