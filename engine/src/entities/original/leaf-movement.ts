@@ -1,6 +1,6 @@
 import { MapEntityTypeId, type Direction } from "@bobby/model";
 import type { WorldQueryApi } from "../../world/behavior/WorldQueryApi.js";
-import type { EntityInstance } from "../../world/entity/EntityInstance.js";
+import type { CellPosition, EntityInstance } from "../../world/entity/EntityInstance.js";
 import {
   LEAF_MOVEMENT,
   type ActionMovementCadence,
@@ -22,17 +22,9 @@ export function nextLeafRoute(
   launchDirection: Direction | null,
 ): LeafRoute | null {
   const candidates = leafRouteCandidates(query, entity, launchDirection);
-  const direction = candidates.find((candidate) =>
-    canEnterLeafDomain(
-      query,
-      entity,
-      addDirection(entity.anchor, candidate),
-      candidate,
-    )
-  );
-  return direction
-    ? { direction, movement: leafMovementFor(query, entity, direction) }
-    : null;
+  return candidates.find(({ direction }) =>
+    canEnterLeafDomain(query, entity, direction)
+  ) ?? null;
 }
 
 /**
@@ -45,7 +37,7 @@ export function leafRouteAwaitsMovingSupportSettlement(
   launchDirection: Direction | null,
 ): boolean {
   return leafRouteCandidates(query, entity, launchDirection).some(
-    (direction) =>
+    ({ direction }) =>
       query.presencesAt(addDirection(entity.anchor, direction)).some(
         (presence) => {
           if (presence.entityId === entity.id) return false;
@@ -63,82 +55,59 @@ export function leafRouteAwaitsMovingSupportSettlement(
   );
 }
 
-export function leafMovementFor(
+/** 登叶、漂流和目标格通行共用同一水流定义。见 docs/reference/original-passage.md 第 8 节。 */
+export function leafCurrentAt(
   query: WorldQueryApi,
-  entity: Readonly<EntityInstance>,
-  direction: Direction,
-): ActionMovementCadence {
-  return direction === "down" &&
-      query.hasSelectorAt(entity.anchor, {
-        kind: "type",
-        value: MapEntityTypeId.WATERFALL,
-      })
-    ? LEAF_MOVEMENT.waterfall
-    : LEAF_MOVEMENT.normal;
-}
-
-export function hasLeafAutomaticCurrent(
-  query: WorldQueryApi,
-  entity: Readonly<EntityInstance>,
-): boolean {
-  return query.hasSelectorAt(entity.anchor, {
-    kind: "type",
-    value: MapEntityTypeId.TIDE,
-  }) ||
-    query.hasSelectorAt(entity.anchor, {
-      kind: "type",
-      value: MapEntityTypeId.WATERFALL,
-    });
-}
-
-export function tideDirectionAt(
-  query: WorldQueryApi,
-  cell: { x: number; y: number },
-): Direction | null {
+  cell: CellPosition,
+): LeafRoute | null {
   for (const presence of query.presencesAt(cell)) {
     const entity = query.entity(presence.entityId);
-    if (entity?.type !== MapEntityTypeId.TIDE) continue;
-    return directionState(entity.direction);
+    if (entity?.type === MapEntityTypeId.WATERFALL)
+      return { direction: "down", movement: LEAF_MOVEMENT.waterfall };
+    if (entity?.type === MapEntityTypeId.TIDE && entity.direction)
+      return { direction: entity.direction, movement: LEAF_MOVEMENT.normal };
   }
   return null;
 }
 
-function leafDirectionAt(
-  query: WorldQueryApi,
-  cell: { x: number; y: number },
-  fallback: Direction,
-): Direction {
-  return tideDirectionAt(query, cell) ??
-    (query.hasSelectorAt(cell, {
-      kind: "type",
-      value: MapEntityTypeId.WATERFALL,
-    })
-      ? "down"
-      : fallback);
+export function leafLaunchRoute(
+  current: LeafRoute | null,
+  direction: Direction,
+): LeafRoute | null {
+  if (current?.direction === oppositeDirection(direction)) return null;
+  return current?.direction === direction
+    ? current
+    : { direction, movement: LEAF_MOVEMENT.normal };
 }
 
 function leafRouteCandidates(
   query: WorldQueryApi,
   entity: Readonly<EntityInstance>,
   launchDirection: Direction | null,
-): readonly Direction[] {
-  const currentDirection = directionState(entity.direction) ?? "right";
-  const preferredDirection =
-    launchDirection ?? leafDirectionAt(query, entity.anchor, currentDirection);
+): readonly LeafRoute[] {
+  const current = leafCurrentAt(query, entity.anchor);
+  if (launchDirection) {
+    const launch = leafLaunchRoute(current, launchDirection);
+    return launch ? [launch] : [];
+  }
 
-  // 只有正在漂流的 Leaf 才能在水流改向受阻后沿原方向续行。
-  // 停在 Tide / Waterfall 上时必须等待水流前方清空，不能把默认朝向当成退路。
-  return entity.state?.moving === true
-    ? [preferredDirection, currentDirection]
-    : [preferredDirection];
+  const routes = current ? [current] : [];
+  // 只有正在漂流的荷叶才有原方向可供回退，静止时只等待水流前方清空。
+  if (
+    entity.state?.moving === true &&
+    entity.direction &&
+    entity.direction !== current?.direction
+  )
+    routes.push({ direction: entity.direction, movement: LEAF_MOVEMENT.normal });
+  return routes;
 }
 
 function canEnterLeafDomain(
   query: WorldQueryApi,
   entity: Readonly<EntityInstance>,
-  target: { x: number; y: number },
   direction: Direction,
 ): boolean {
+  const target = addDirection(entity.anchor, direction);
   if (!query.inBounds(target)) return false;
   // 原版分别读取 terrain 与 object；Beanstalk 等 contact-cover 不应隐藏底层水域。
   if (
@@ -149,28 +118,5 @@ function canEnterLeafDomain(
     return false;
   if (movingSupportOccupiedAt(query, entity, target, direction)) return false;
 
-  for (const presence of query.presencesAt(target)) {
-    const tide = query.entity(presence.entityId);
-    if (
-      tide?.type === MapEntityTypeId.TIDE &&
-      tide.direction === oppositeDirection(direction)
-    )
-      return false;
-  }
-  return !(
-    direction === "up" &&
-    query.hasSelectorAt(target, {
-      kind: "type",
-      value: MapEntityTypeId.WATERFALL,
-    })
-  );
-}
-
-function directionState(value: unknown): Direction | null {
-  return value === "up" ||
-      value === "down" ||
-      value === "left" ||
-      value === "right"
-    ? value
-    : null;
+  return leafCurrentAt(query, target)?.direction !== oppositeDirection(direction);
 }

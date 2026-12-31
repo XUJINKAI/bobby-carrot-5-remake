@@ -451,6 +451,70 @@ test("Leaf 的 Waterfall 改向受阻时沿原方向保持普通 cadence", () =>
   assert.deepEqual(world.entity(leaf.id).anchor, { x: 4, y: 2 });
 });
 
+for (const upstream of [
+  { type: "waterfall", variant: "middle" },
+  { type: "water", variant: "still" },
+]) {
+  test(`从浮板向上登叶后沿瀑布向下漂流，上方地形为 ${upstream.type}`, () => {
+    const world = new World({
+      schemaVersion: 1,
+      width: 2,
+      height: 4,
+      entities: [
+        { ...upstream, x: 1, y: 0 },
+        { type: "waterfall", variant: "bottom", x: 1, y: 1 },
+        { type: "leaf", x: 1, y: 1, stackOrder: 1 },
+        { type: "water", x: 1, y: 2 },
+        { type: "plank", x: 1, y: 2, stackOrder: 1 },
+        { type: "water", x: 1, y: 3 },
+        { type: "grass", variant: "ts-6-15", x: 0, y: 2 },
+        { type: "bobby", x: 0, y: 2, stackOrder: 1 },
+      ],
+    }, { motionDurationMs: 350 });
+    const actor = world.query.entitiesWithFact("player")[0];
+    const leaf = world.query.entitiesWithFact("moving-platform")[0];
+    assert.ok(move(world, actor.id, "right").moves[0].moved);
+    for (let tick = 1; tick <= 7; tick += 1)
+      world.update({ tick, stepMs: 50 });
+    assert.deepEqual(world.entity(leaf.id).anchor, { x: 1, y: 1 });
+
+    assert.ok(move(world, actor.id, "up").moves[0].moved);
+    const motions = [];
+    for (let tick = 8; tick <= 35; tick += 1) {
+      const result = world.update({ tick, stepMs: 50 });
+      motions.push(...result.motions.filter((motion) => motion.entityId === leaf.id));
+    }
+    assert.deepEqual(motions.map((motion) => motion.direction), ["down", "down"]);
+    assert.ok(Math.abs(motions[0].durationMs - LEAF_MOVEMENT.waterfall.cellMs) < 25);
+    assert.ok(Math.abs(motions[1].durationMs - LEAF_MOVEMENT.normal.cellMs) < 25);
+    assert.deepEqual(world.entity(leaf.id).anchor, { x: 1, y: 3 });
+    assert.deepEqual(world.entity(actor.id).anchor, world.entity(leaf.id).anchor);
+    assert.equal(world.isInputBlockedFor(actor.id), false);
+  });
+}
+
+test("横向登叶启动受阻后，荷叶恢复随流等待并载人漂流", () => {
+  const world = new World({
+    schemaVersion: 1,
+    width: 2,
+    height: 2,
+    entities: [
+      { type: "grass", variant: "ts-6-15", x: 0, y: 0 },
+      { type: "bobby", x: 0, y: 0, stackOrder: 1 },
+      { type: "tide", direction: "down", x: 1, y: 0 },
+      { type: "leaf", x: 1, y: 0, stackOrder: 1 },
+      { type: "water", x: 1, y: 1 },
+    ],
+  });
+  const actor = world.query.entitiesWithFact("player")[0];
+  const leaf = world.query.entitiesWithFact("moving-platform")[0];
+  assert.ok(move(world, actor.id, "right").moves[0].moved);
+  for (let tick = 1; tick <= 4; tick += 1)
+    world.update({ tick, stepMs: LEAF_MOVEMENT.normal.cellMs });
+  assert.deepEqual(world.entity(leaf.id).anchor, { x: 1, y: 1 });
+  assert.deepEqual(world.entity(actor.id).anchor, world.entity(leaf.id).anchor);
+});
+
 test("停在潮流上的 Leaf 会在前方清空后继续漂流", () => {
   const world = new World({
     schemaVersion: 1,

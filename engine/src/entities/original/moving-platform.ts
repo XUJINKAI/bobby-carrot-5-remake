@@ -31,13 +31,11 @@ import {
   nextCloudRoute,
 } from "./cloud-movement.js";
 import {
-  hasLeafAutomaticCurrent,
+  leafCurrentAt,
+  leafLaunchRoute,
   leafRouteAwaitsMovingSupportSettlement,
-  leafMovementFor,
   nextLeafRoute,
-  tideDirectionAt,
 } from "./leaf-movement.js";
-import { oppositeDirection } from "./moving-platform-collision.js";
 
 const MOVING_ENTITY_ACTION = "moving-entity";
 export const MOVING_PLATFORM_SUPPORT_HEIGHT_PX = 12;
@@ -54,14 +52,12 @@ export const movingPlatformBehavior: Behavior = createMovingPlatformSupportBehav
     )
       return;
 
-    const tideDirection = tideDirectionAt(query, self.entity.anchor);
-    if (tideDirection === oppositeDirection(direction)) return;
+    const launch = leafLaunchRoute(leafCurrentAt(query, self.entity.anchor), direction);
+    if (!launch) return;
 
-    // 潮流只禁止逆流启动；首格保留 Bobby 的进入方向，后续再尝试随流。
     const actionActive = self.entity.state?.movingActionActive === true;
-    const movementCadence = leafMovementFor(query, self.entity, direction);
     const launchDeadlineMs = primeDeadlineForHandoff(
-      movementCadence.cellMs,
+      launch.movement.cellMs,
       movement?.motion,
     );
     commands.setState(self.entity.id, {
@@ -82,23 +78,16 @@ export const movingPlatformBehavior: Behavior = createMovingPlatformSupportBehav
     );
   },
   onTick({ self, query, commands }) {
-    if (
-      self.entity.state?.runtimeStarted === true ||
-      !hasAutomaticCurrent(query, self.entity)
-    )
-      return;
+    if (self.entity.state?.runtimeStarted === true) return;
+    const cellMs = automaticMovementMs(query, self.entity);
+    if (cellMs === null) return;
     commands.setState(self.entity.id, {
       ...self.entity.state,
       moving: false,
       runtimeStarted: true,
       movingActionActive: true,
     });
-    commands.startAction(
-      createMovingEntityAction(
-        self.entity.id,
-        initialMovementMs(query, self.entity),
-      ),
-    );
+    commands.startAction(createMovingEntityAction(self.entity.id, cellMs));
   },
 });
 
@@ -151,7 +140,7 @@ export const movingEntityAction: RuntimeActionDefinition = {
       return stopMovingEntity(
         entity,
         commands,
-        hasAutomaticCurrent(query, entity),
+        automaticMovementMs(query, entity) !== null,
       );
     }
 
@@ -194,7 +183,7 @@ export const movingEntityAction: RuntimeActionDefinition = {
     const entityId = action.ownerEntityId;
     const entity = entityId === undefined ? undefined : query.entity(entityId);
     if (!entity) return;
-    const keepAction = hasAutomaticCurrent(query, entity);
+    const keepAction = automaticMovementMs(query, entity) !== null;
     stopMovingEntity(entity, commands, keepAction);
     if (!keepAction) commands.cancelAction(action.id);
   },
@@ -220,20 +209,13 @@ function createMovingEntityAction(
   };
 }
 
-function initialMovementMs(
+function automaticMovementMs(
   query: WorldQueryApi,
   entity: Readonly<EntityInstance>,
-): number {
+): number | null {
   return isCloud(entity.type)
     ? CLOUD_MOVEMENT.cellMs
-    : leafMovementFor(query, entity, "down").cellMs;
-}
-
-function hasAutomaticCurrent(
-  query: WorldQueryApi,
-  entity: Readonly<EntityInstance>,
-): boolean {
-  return isCloud(entity.type) || hasLeafAutomaticCurrent(query, entity);
+    : leafCurrentAt(query, entity.anchor)?.movement.cellMs ?? null;
 }
 
 function coLocatedPlayerIsMoving(
@@ -256,12 +238,11 @@ function stopMovingEntity(
   if (
     entity.state?.moving === true ||
     entity.state?.movingActionActive !== keepAction ||
-    (!keepAction && entity.state?.launchDirection !== undefined)
+    entity.state?.launchDirection !== undefined
   )
     commands.setState(entity.id, {
-      ...(keepAction
-        ? withoutLaunchDeadline(entity.state)
-        : withoutLaunchHandoff(entity.state)),
+      // 登叶只触发一次启动尝试。留在水流上等待的 Action 按当前水流重新规划。
+      ...withoutLaunchHandoff(entity.state),
       moving: false,
       movingActionActive: keepAction,
     });

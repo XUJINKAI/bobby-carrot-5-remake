@@ -59,7 +59,11 @@ anchor 已提前提交到该格，就把仍在进行的连续移动误判为已�
 
 特殊规则的职责边界为：Entity 决定 policy，World 校验边界、busy 状态与 reservation，并提交 Grid Fact 和 WorldMotion。Behavior 不能借助 policy 直接修改 EntityStore 或推进时间。
 
-Cloud / Leaf 的对象规则在格边界规划下一格：静态阻挡按 Plank、Ice Block、Crumbly Rock、Fence 的对象身份判断；风或水流改向受阻时尝试原方向，停在潮流或瀑布上的 Leaf 继续等待下一次规划。同向后车自身不慢于前车且即将追上时保持运行，并把前车声明为 timing 源；后车的整格 motion 与前车保持相同进度和速度，前车停止后两者保持分格。World 对每个提案执行统一的边界、运动状态和目的格预留检查。Fireball 的地形域、对象阻挡、Mirror 入射和 Ice Block 融化同样由 Entity 领域完成。
+Cloud / Leaf 的对象规则在格边界规划下一格。静态阻挡按 Plank、Ice Block、Crumbly Rock、Fence 的对象身份判断。漂移中遇到风或水流改向受阻时，尝试沿原方向继续。
+
+Leaf 用同一水流方向判断登叶启动、随流续行和目标格通行。登叶方向只用于一次启动尝试。逆流登叶或启动受阻时，停在潮流或瀑布上的 Leaf 保留等待水流的 Action，下一次按当前水流规划。详见[原版通行规则第 8 节](../reference/original-passage.md#8-leaf)。
+
+同向后车自身不慢于前车且即将追上时保持运行，并把前车声明为 timing 源。后车的整格 motion 与前车保持相同进度和速度，前车停止后两者保持分格。World 对每个提案执行统一的边界、运动状态和目的格预留检查。Fireball 的地形域、对象阻挡、Mirror 入射和 Ice Block 融化同样由 Entity 领域完成。
 
 ## Marker
 
