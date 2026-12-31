@@ -1,0 +1,2431 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "game": "https://github.com/XUJINKAI/bobby-carrot-5-remake",
+    "name": "40-7",
+    "note": "浮板与荷叶。→ ↑ 从浮板逆向登上瀑布底端的荷叶，观察回漂、转弯和靠岸。← ↑ 改为普通水流，观察转向被树桩挡住时的漂向。↑ 直接登静水荷叶，观察与前叶相遇时的间距。"
+  },
+  "rules": {
+    "win": {
+      "type": "exit"
+    }
+  },
+  "width": 22,
+  "height": 18,
+  "entities": [
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 9,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 0,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 0,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 9,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "stump",
+      "x": 10,
+      "y": 1
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 1,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 1,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 2,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 9,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "water",
+      "x": 10,
+      "y": 2,
+      "variant": "still"
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 2,
+      "variant": "large-star"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 2,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 3,
+      "variant": "large-star"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 9,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "water",
+      "x": 10,
+      "y": 3,
+      "variant": "still"
+    },
+    {
+      "type": "leaf",
+      "x": 10,
+      "y": 3,
+      "stackOrder": 1
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 3,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 4,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 4,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "water",
+      "x": 9,
+      "y": 4,
+      "variant": "still"
+    },
+    {
+      "type": "water",
+      "x": 10,
+      "y": 4,
+      "variant": "still"
+    },
+    {
+      "type": "waterfall",
+      "x": 11,
+      "y": 4,
+      "variant": "top"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 4,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "water",
+      "x": 9,
+      "y": 5,
+      "variant": "still"
+    },
+    {
+      "type": "water",
+      "x": 10,
+      "y": 5,
+      "variant": "still"
+    },
+    {
+      "type": "waterfall",
+      "x": 11,
+      "y": 5,
+      "variant": "middle"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 5,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 5,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "tide",
+      "x": 9,
+      "y": 6,
+      "direction": "down"
+    },
+    {
+      "type": "leaf",
+      "x": 9,
+      "y": 6,
+      "stackOrder": 1
+    },
+    {
+      "type": "water",
+      "x": 10,
+      "y": 6,
+      "variant": "still"
+    },
+    {
+      "type": "leaf",
+      "x": 10,
+      "y": 6,
+      "stackOrder": 1
+    },
+    {
+      "type": "waterfall",
+      "x": 11,
+      "y": 6,
+      "variant": "bottom"
+    },
+    {
+      "type": "leaf",
+      "x": 11,
+      "y": 6,
+      "stackOrder": 1
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 6,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 7,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 7,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 7,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 7,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 7,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 7,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 7,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 7,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 7,
+      "variant": "empty"
+    },
+    {
+      "type": "water",
+      "x": 9,
+      "y": 7,
+      "variant": "still"
+    },
+    {
+      "type": "plank",
+      "x": 9,
+      "y": 7,
+      "stackOrder": 1
+    },
+    {
+      "type": "start",
+      "x": 10,
+      "y": 7
+    },
+    {
+      "type": "bobby",
+      "x": 10,
+      "y": 7,
+      "stackOrder": 1
+    },
+    {
+      "type": "water",
+      "x": 11,
+      "y": 7,
+      "variant": "still"
+    },
+    {
+      "type": "plank",
+      "x": 11,
+      "y": 7,
+      "stackOrder": 1
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 7,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 7,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 7,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 7,
+      "variant": "empty"
+    },
+    {
+      "type": "exit",
+      "x": 16,
+      "y": 7
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 7,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 7,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 7,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 7,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 7,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 8,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "water",
+      "x": 9,
+      "y": 8,
+      "variant": "still"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "water",
+      "x": 11,
+      "y": 8,
+      "variant": "still"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "water",
+      "x": 16,
+      "y": 8,
+      "variant": "still"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 8,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 9,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 9,
+      "variant": "small-star"
+    },
+    {
+      "type": "water",
+      "x": 9,
+      "y": 9,
+      "variant": "still"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "water",
+      "x": 11,
+      "y": 9,
+      "variant": "still"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "water",
+      "x": 16,
+      "y": 9,
+      "variant": "still"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 9,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "water",
+      "x": 9,
+      "y": 10,
+      "variant": "still"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "water",
+      "x": 11,
+      "y": 10,
+      "variant": "still"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "water",
+      "x": 16,
+      "y": 10,
+      "variant": "still"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 10,
+      "variant": "large-star"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 11,
+      "variant": "large-star"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 11,
+      "variant": "large-star"
+    },
+    {
+      "type": "water",
+      "x": 9,
+      "y": 11,
+      "variant": "still"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "water",
+      "x": 11,
+      "y": 11,
+      "variant": "still"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 11,
+      "variant": "small-star"
+    },
+    {
+      "type": "water",
+      "x": 16,
+      "y": 11,
+      "variant": "still"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "stump",
+      "x": 8,
+      "y": 12
+    },
+    {
+      "type": "tide",
+      "x": 9,
+      "y": 12,
+      "direction": "left"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "tide",
+      "x": 11,
+      "y": 12,
+      "direction": "right"
+    },
+    {
+      "type": "water",
+      "x": 12,
+      "y": 12,
+      "variant": "still"
+    },
+    {
+      "type": "water",
+      "x": 13,
+      "y": 12,
+      "variant": "still"
+    },
+    {
+      "type": "water",
+      "x": 14,
+      "y": 12,
+      "variant": "still"
+    },
+    {
+      "type": "water",
+      "x": 15,
+      "y": 12,
+      "variant": "still"
+    },
+    {
+      "type": "tide",
+      "x": 16,
+      "y": 12,
+      "direction": "up"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "water",
+      "x": 9,
+      "y": 13,
+      "variant": "still"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 14,
+      "variant": "large-star"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 14,
+      "variant": "small-star"
+    },
+    {
+      "type": "grass",
+      "x": 7,
+      "y": 14,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 8,
+      "y": 14,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "water",
+      "x": 9,
+      "y": 14,
+      "variant": "still"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 14,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 15,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "grass",
+      "x": 9,
+      "y": 15,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 15,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 9,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 16,
+      "variant": "large-star"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 17,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 9,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 20,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 21,
+      "y": 17,
+      "variant": "empty"
+    }
+  ]
+}
