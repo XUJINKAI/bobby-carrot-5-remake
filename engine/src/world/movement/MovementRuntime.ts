@@ -1,3 +1,4 @@
+import type { EntityId } from "../entity/EntityInstance.js";
 import type { EntityPresence } from "../spatial/EntityPresence.js";
 import type { EntityMotionRequest } from "./WorldStepResult.js";
 import {
@@ -56,6 +57,22 @@ export class MovementRuntime {
 
   get running(): readonly WorldMotion[] {
     return this.motions.running;
+  }
+
+  /** 在写入 anchor 前检查最终请求。载体必须先于乘客启动，才能共享其时间线。 */
+  validateStarts(requests: readonly EntityMotionRequest[]): void {
+    const starting = new Set<EntityId>();
+    const running = (id: EntityId) =>
+      starting.has(id) || this.motions.forEntity(id)?.status === "running";
+    for (const { entityId, cause, timingSourceEntityId } of requests) {
+      if (running(entityId))
+        throw new Error(`Entity ${entityId} 重复启动 WorldMotion`);
+      if (cause.type === "carry" && !running(cause.carrierId))
+        throw new Error(`乘客 ${entityId} 缺少载体运动 ${cause.carrierId}`);
+      if (timingSourceEntityId !== undefined && !running(timingSourceEntityId))
+        throw new Error(`Entity ${entityId} 缺少同步运动 ${timingSourceEntityId}`);
+      starting.add(entityId);
+    }
   }
 
   start(

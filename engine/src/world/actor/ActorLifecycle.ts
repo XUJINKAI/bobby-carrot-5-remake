@@ -28,7 +28,8 @@ export class ActorLifecycleStore {
   }
 
   isActive(entityId: EntityId): boolean {
-    return this.ensure(entityId).phase === "active";
+    // 移动规划也会查询载体和被推动物，查询本身不能在快照里登记新角色。
+    return (this.actors.get(entityId)?.phase ?? "active") === "active";
   }
 
   down(

@@ -69,7 +69,6 @@ import { WorldRuleEvaluator } from "./WorldRuleEvaluator.js";
 import type { GoalRegistry } from "./outcome/GoalRegistry.js";
 import type {
   CellInspection,
-  MoveResult,
   WinConditionState,
   WorldEvent,
 } from "./WorldTypes.js";
@@ -374,24 +373,16 @@ export class World {
     const result = emptyWorldStepResult();
     this.applyEffectIntents(group.intents, result);
     const transaction = new MovementTransaction();
-    const moves: MoveResult[] = [];
-    let playerInputMoved = false;
     const moveIntents = group.intents.filter(
       (intent): intent is MoveIntent => intent.type === "move",
     );
-    this.movementResolver.reserveActiveMotionDestinations(transaction);
-    this.movementResolver.reserveIntentDestinations(moveIntents, transaction);
-
-    for (const intent of moveIntents) {
-      const result = this.movementResolver.resolve(intent, transaction);
-      moves.push(result);
-      if (result.moved && intent.cause.type === "player-input")
-        playerInputMoved = true;
-    }
-
-    if (playerInputMoved)
+    const moves = this.movementResolver.resolveGroup(moveIntents, transaction);
+    if (moves.some((move, index) =>
+      move.moved && moveIntents[index]!.cause.type === "player-input"
+    ))
       transaction.commands.setGlobal("moves", this.state.moves + 1);
 
+    this.movement.validateStarts(transaction.motions);
     const commit = this.committer.commit(transaction.commands, this.deltaClock());
     result.moves.push(...moves);
     absorbCommit(result, commit);
