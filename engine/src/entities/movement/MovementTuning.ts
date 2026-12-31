@@ -30,6 +30,7 @@ export const MOVEMENT = {
     continuationCells: 3,
   },
   flight: continuous(ORIGINAL.fastMs),
+  shovel: { durationMs: 32 * 31 },
   windmill: { rangeCells: 3 },
   cloud: continuous(ORIGINAL.normalMs),
   leaf: {

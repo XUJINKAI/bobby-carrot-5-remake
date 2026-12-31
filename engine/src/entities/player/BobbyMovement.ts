@@ -6,17 +6,19 @@ import type {
 } from "../../world/action/RuntimeAction.js";
 import type { Behavior, BehaviorContext } from "../../world/behavior/Behavior.js";
 import type { WorldCommandApi } from "../../world/behavior/CommandQueue.js";
-import type { CellPosition, EntityId } from "../../world/entity/EntityInstance.js";
+import type { CellPosition, EntityId, EntityInstance } from "../../world/entity/EntityInstance.js";
 import type { MoveCause } from "../../world/movement/WorldIntent.js";
 import {
   MOVEMENT,
   resolveActionMovementCadenceMs,
 } from "../movement/MovementTuning.js";
 import {
+  bobbyMountId,
   drivenMower,
   isBobbyFlying,
   patchBobbyFlight,
   patchBobbySpeedBoost,
+  readBobbyInventory,
   readBobbySpeedBoost,
 } from "./BobbyState.js";
 import { resolveGroundStep, surfaceAt } from "./GroundMovement.js";
@@ -39,9 +41,21 @@ type ExitStep = {
   cadenceMs?: number;
 };
 
+export type ShovelRetry = {
+  kind: "shovel-retry";
+  direction: Direction;
+  origin: { x: number; y: number };
+};
+
+/** 清雪和重试之间有一个 World tick 的交接，两个阶段都要核对角色是否仍能完成原动作。 */
+export function canContinueShoveling(actor: Readonly<EntityInstance>, retry: ShovelRetry): boolean {
+  return actor.anchor.x === retry.origin.x && actor.anchor.y === retry.origin.y &&
+    bobbyMountId(actor.state) === null && readBobbyInventory(actor.state).shovel;
+}
+
 type BobbyMovementState = {
   ground: SurfaceRun | null;
-  exit: ExitStep | null;
+  nextStep: ExitStep | ShovelRetry | null;
   cadenceCarryMs: number;
 };
 
@@ -129,7 +143,7 @@ export function createGroundMovement(
 /** 起飞时清空地面续行，空中移动由角色的 flying 状态驱动。 */
 export function createBobbyMovement(
   ownerEntityId: EntityId,
-  request: SurfaceRun | ExitStep | null = null,
+  request: SurfaceRun | ExitStep | ShovelRetry | null = null,
 ): RuntimeActionSpec {
   return {
     kind: BOBBY_MOVEMENT,
@@ -137,7 +151,7 @@ export function createBobbyMovement(
     blocksInput: true,
     state: {
       ground: request?.kind === "surface" ? request : null,
-      exit: request?.kind === "surface" ? null : request,
+      nextStep: request?.kind === "surface" ? null : request,
       cadenceCarryMs: 0,
     } satisfies BobbyMovementState,
   };
@@ -160,13 +174,13 @@ export const bobbyMovementAction: RuntimeActionDefinition = {
 
   onRepeat(state, incoming) {
     const current = state as BobbyMovementState;
-    const next = incoming as BobbyMovementState;
-    // 出口只指定下一步，保留地面过程的加速余量、续按和计时误差。
-    if (next.exit) current.exit = next.exit;
-    else if (next.ground) {
-      if (current.ground) current.ground.slideMs = next.ground.slideMs;
-      else current.ground = next.ground;
-    } else Object.assign(current, next);
+    const { ground, nextStep } = incoming as BobbyMovementState;
+    // 单步请求保留地面过程的加速余量、续按和计时误差。
+    if (nextStep) current.nextStep = nextStep;
+    else if (ground) {
+      if (current.ground) current.ground.slideMs = ground.slideMs;
+      else current.ground = ground;
+    } else Object.assign(current, incoming);
   },
 
   onIntent({ action, intent, query }) {
@@ -176,7 +190,8 @@ export const bobbyMovementAction: RuntimeActionDefinition = {
       intent.actorId !== action.ownerEntityId
     )
       return;
-    const ground = (action.state as BobbyMovementState).ground;
+    const { ground, nextStep } = action.state as BobbyMovementState;
+    if (nextStep?.kind === "shovel-retry") return "consumed";
     if (!ground) return;
     const owner = query.entity(intent.actorId);
     const boost = readBobbySpeedBoost(owner?.state);
@@ -205,15 +220,19 @@ export const bobbyMovementAction: RuntimeActionDefinition = {
       });
     }
     const movement = action.state as BobbyMovementState;
-    const { ground: state, exit } = movement;
-    if (exit) {
+    const { ground: state, nextStep } = movement;
+    if (nextStep) {
       // 零时长移动可能在本次裁决内触发下一次交接，先消费当前请求。
-      movement.exit = null;
-      return move(owner.id, exit.direction, {
+      movement.nextStep = null;
+      if (nextStep.kind === "shovel-retry") {
+        if (!canContinueShoveling(owner, nextStep)) return "complete";
+        return move(owner.id, nextStep.direction, { type: "forced" }, "complete");
+      }
+      return move(owner.id, nextStep.direction, {
         type: "forced",
-        mechanism: exit.kind,
-        sourceEntityId: exit.sourceEntityId,
-        ...(exit.cadenceMs ? { cadenceMs: exit.cadenceMs } : {}),
+        mechanism: nextStep.kind,
+        sourceEntityId: nextStep.sourceEntityId,
+        ...(nextStep.cadenceMs ? { cadenceMs: nextStep.cadenceMs } : {}),
       }, state ? "running" : "complete");
     }
     if (!state) return "complete";

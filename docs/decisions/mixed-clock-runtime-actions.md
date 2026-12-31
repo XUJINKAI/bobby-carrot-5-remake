@@ -52,6 +52,7 @@ runtime.timing = {
 调整 `MOVEMENT.speed.cellMs` 控制快速格时长，`continuationCells` 控制未续按时的续行格数。
 最后一格恢复角色的实际步速。Ice 使用入格运动的实际时长，缺少入格时长时才使用 Bobby 默认值。
 割草机与驾驶者共享同一条运动时间线。
+`MOVEMENT.shovel.durationMs` 同时决定单次清雪的等待时长和铲雪动画的时长。
 
 `MOVEMENT.flight`、`MOVEMENT.cloud` 和 `MOVEMENT.leaf` 分别引用原版实测基准。
 `MOVEMENT.windmill.rangeCells` 控制风车正前方的作用格数，云朵起步、逆风阻挡和风效绘制共用这个范围。
@@ -84,13 +85,14 @@ onLeave / onEnter 的移动必须产生 semantic `MoveIntent`，再交回 World 
 继续走 `CommandQueue`；RuntimeAction 不提交宿主 effect intent。低层 `move` command 只用于
 resolver 已经批准后的 transaction commit。
 
-Bobby 的连续移动和出口续步共用一个按角色推进的 `bobby-movement`。
+Bobby 的连续移动、出口续步和清雪后的重试共用一个按角色推进的 `bobby-movement`。
 
 ```text
 Speed / Ice 中点 ────▶ 地面续行 ──▶ 格末按地形、方向和加速余量决定下一步
 Whirlwind 中点 ──────▶ 起飞准备 ──▶ 抵达后按飞行方向逐格续行
 Landing 抵达 ────────▶ 落地续步 ──▶ 按角色步速尝试前进一格
 Portal 中点 ─────────▶ 切换出口 ──▶ 按入格时长尝试前进一格
+Snow 清除 ───────────▶ 交还控制 ──▶ 下一拍按原方向和角色步速重试一格
 Leaf / Cloud 抵达 ──▶ 结束地面续行 ─▶ 载体决定下一步并携带乘客
 Mower 抵达 ─────────▶ 结束地面续行 ─▶ 等待驾驶输入，由 Bobby 携带割草机
 Parking 抵达 ───────▶ 结束驾驶续行 ─▶ 车留停车格，Bobby 落在右侧一格
@@ -116,6 +118,11 @@ Portal 在中点提交重定位和出口续步。出口续步只占用下一次�
 取走这一步，保证下一次接触可以立即写入新的请求。若有地面续行，保留其加速余量、
 续按和节拍误差，等出口运动完成后再计算下一步。独立的出口续步随移动结果结算。
 通行和受阻规则见 [Portal](../extensions.md#portal)。
+
+受阻时，原移动过程结算撞击反馈。持铲步行角色的 `shovel-snow` 负责计时、移除雪堆和补齐地面，
+清雪当拍把原位置和方向交给 `bobby-movement`。后者从下一拍开始，确认角色仍在原位、持铲且未上车，
+再提交一次普通步速的移动请求。World 按此时的目标格裁决通行。两个阶段连续锁定该角色的输入，
+期间按下的方向由当前动作消费。原版时序见[运行时动画](../reference/runtime-animation.md)。
 
 登上荷叶或云朵时，先结束该角色的 `bobby-movement`。平台的 `moving-entity`
 负责下一步。等待乘客入格和发出携带请求都通过 `platformPassengers` 选取同格的地面角色，

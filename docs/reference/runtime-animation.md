@@ -295,7 +295,8 @@ Visual 直接读取 Presentation 毫秒选择素材帧，不依赖渲染帧数�
 第 32 个 gameplay step 清除目标 Snow 并结束铲雪姿势，下一 gameplay step 才按碰撞时保存的
 方向重新执行一次普通移动判定。`b8.png` 的三行按约 186ms 一行循环，而不是在整个动作
 期间只播放一遍；开始移动后立即使用对应方向的普通行走素材。
-Engine 用可快照的 RuntimeAction 推进这段 gameplay，`b8.png` 铲雪动画读取开始事件；
+Engine 在[清雪与重试交接](../decisions/mixed-clock-runtime-actions.md#runtimeaction-policy)时保留可恢复的动作状态，
+铲雪开始时从 `MOVEMENT.shovel.durationMs` 取值，通过事件的 `data.durationMs` 同步给 `b8.png` 铲雪动画。
 原版地图展开的 Snow 下方已有 `ts-8-13` 地面，独立放置的 Snow 清除时生成同款可走地面。
 
 这些换算是根据当前恢复出的控制流与稳态主循环得到的近似真实时间；原版 `System.currentTimeMillis()` 调度、设备执行耗时和 sleep 抖动会让实测存在少量偏差。
