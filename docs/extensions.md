@@ -4,7 +4,13 @@ Bobby Carrot 5 Remake 使用普通 semantic Entity ID 和 `LevelMap.rules` 承�
 
 ## Portal
 
-Portal 使用 Entity `portal`。必填顶层字段 `channel` 接受任意非空字符串，用于配对传送门；必填顶层字段 `color` 接受 `#rgb`、`#rrggbb` 以及 `red`、`orange`、`yellow`、`green`、`cyan`、`blue`、`purple`、`pink`、`white`、`gray`、`grey`、`black`。Bobby 进入 Portal 的运动到达中点时切换到同频道的另一端，并沿进入方向续行一格；出口前方不能通行时停在出口 Portal。Portal Definition 位于 `engine/src/entities/custom/portal.ts`，中点切换使用通用 relocation API，出口续行仍通过正式 movement intent 裁决碰撞与机关。
+Portal 使用 Entity `portal`。必填顶层字段 `channel` 接受任意非空字符串，用于配对传送门。必填顶层字段 `color` 接受 `#rgb`、`#rrggbb` 以及 `red`、`orange`、`yellow`、`green`、`cyan`、`blue`、`purple`、`pink`、`white`、`gray`、`grey`、`black`。
+
+Bobby 进入 Portal 的运动到达中点时切换到同频道的另一端。若对端已有 Bobby，则留在入口。
+传送成功后，Bobby 沿进入方向、按入格时长从出口迈出一格。这一步保留剩余加速距离，
+前方可通行时继续按落脚格的规则移动，受阻时停在出口，只处理一次前方接触。
+加速状态下撞到障碍物会触发一次震动，普通步行传送受阻时不震动。实现见 [Portal](../engine/src/entities/custom/portal.ts)
+与 [Bobby 连续移动](decisions/mixed-clock-runtime-actions.md#runtimeaction-policy)。
 
 Portal 由 Engine 和 Editor 共用 Canvas 绘制入口生成三帧循环的发光圆环。选择 Portal 画笔或地图中的 Portal 时，Inspector 提供 `channel` 文本输入与 `color` 调色板。该视觉属于项目原创的程序化视觉，不使用原版 atlas 或第三方资源。
 
@@ -68,8 +74,9 @@ Novoban 和 LOMA 的 XSB 地图由 `tools/assets/pushbox/xsb.mjs` 转换。地�
 
 ## 验证地图
 
-- `custom-maps/engine-lab/portal/portal.json`
-- `custom-maps/engine-lab/pushbox/pushable.json`
-- `custom-maps/engine-lab/max-moves.json`
+- [机关综合图](../custom-maps/engine-lab/00-intro.json) 中的传送门与推箱子
+- [加速传送](../tests/fixtures/movement/speed-portal.json) 的蓝门接滑冰、橙门接冰块
+- [加速起飞](../tests/fixtures/movement/speed-flight.json) 的旋风、冰面和反向加速板
 
-`npm run verify` 校验这些地图的 Editor JSON round-trip、Definition 注册、实例属性和规则格式。
+`npm run verify` 包含[组合移动测试](../tests/entity/movement-maps.test.mjs)，在 30、60、120 Hz 下
+按实际输入运行加速传送和加速起飞两张图，检查停点、撞击和通关结果。

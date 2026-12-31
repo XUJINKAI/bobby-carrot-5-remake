@@ -340,7 +340,7 @@ test("Portal 在进入中点切换出口并沿进入方向续行一格", () => {
   }
 });
 
-test("Portal 出口前方不可通行时停在出口 Portal", () => {
+test("普通步行进入 Portal，出口受阻时原地停下且不震动", () => {
   const exit = { x: 4, y: 2 };
   const world = portalWorld({
     bobby: { x: 2, y: 1 },
@@ -354,7 +354,9 @@ test("Portal 出口前方不可通行时停在出口 Portal", () => {
   assert.equal(world.movement.motions.forEntity(actor(world).id), undefined);
   assert.equal(result.moves.at(-1)?.moved, false);
   assert.equal(
-    result.events.some((event) => event.type === "forced-movement-impact"),
+    result.events.some((event) =>
+      event.type === "forced-movement-impact" || event.type === "speed-impact"
+    ),
     false,
   );
 });

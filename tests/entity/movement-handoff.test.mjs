@@ -4,7 +4,8 @@ import { MapEntityTypeId as Type } from "@bobby/model";
 import { MOVEMENT } from "../../engine/dist/entities/movement/MovementTuning.js";
 import { World } from "../support/engine/World.mjs";
 
-const portal = (x) => ({ type: Type.PORTAL, x, y: 0, channel: "a", color: "blue" });
+const portal = (x, channel = "a") => ({ type: Type.PORTAL, x, y: 0, channel, color: "blue" });
+const speed = { type: Type.SPEED, x: 1, y: 0, direction: "right" };
 
 // 用角色独立步速区分继承入格节拍与误用默认步速。所有路径只输入一次向右。
 function startRun(objects, inventory) {
@@ -34,12 +35,15 @@ function startRun(objects, inventory) {
 }
 
 function trace(hz, objects, inventory = {}) {
-  const { world, actorId } = startRun(objects, inventory);
+  return runToStop(startRun(objects, inventory), hz);
+}
+
+function runToStop({ world, actorId }, hz, startTick = 0) {
   const events = [];
   const motions = [];
   const attempts = [];
   const starts = [];
-  for (let tick = 1; tick <= hz * 8; tick++) {
+  for (let tick = startTick + 1; tick <= startTick + hz * 8; tick++) {
     const result = world.update({ tick, stepMs: 1000 / hz });
     starts.push(...result.mutations.actionsStarted);
     events.push(...result.events.map((event) => event.type));
@@ -50,8 +54,10 @@ function trace(hz, objects, inventory = {}) {
       if (motion.entityId === actorId)
         motions.push([motion.from.x, motion.to.x, motion.cause.mechanism, motion.durationMs]);
     }
-    if (!world.isInputBlockedFor(actorId))
+    if (!world.isInputBlockedFor(actorId)) {
+      assert.equal(world.entity(actorId).state.speedBoost, undefined);
       return { attempts, events, motions, starts, x: world.entity(actorId).anchor.x };
+    }
   }
   assert.fail(`${hz}Hz 下续行未结束`);
 }
@@ -63,7 +69,7 @@ test("加速起飞中断清除过渡，恢复快照后按飞行配置接续", (t
   });
   MOVEMENT.flight = { ...previous, cellMs: 250 };
   const { world, actorId } = startRun([
-    { type: Type.SPEED, x: 1, y: 0, direction: "right" },
+    speed,
     { type: Type.WHIRLWIND, x: 2, y: 0 },
     { type: Type.LANDING, x: 4, y: 0 },
   ], { kite: true });
@@ -91,10 +97,39 @@ test("加速起飞中断清除过渡，恢复快照后按飞行配置接续", (t
   assert.equal(world.actions.active[0].id, snapshot.actions.actions[0].id);
 });
 
+test("从第一道门的出口恢复后，第二道门只续步一次并把加速交给冰面", () => {
+  const run = startRun([
+    speed, portal(2), portal(3), portal(4, "b"), portal(5, "b"),
+    { type: Type.ICE, x: 6, y: 0 },
+  ]);
+  const { world, actorId } = run;
+  let tick = 0;
+  while (tick < 60) {
+    const result = world.update({ tick: ++tick, stepMs: 1000 / 60 });
+    if (result.events.some((event) => event.type === "teleport")) break;
+  }
+  const motion = world.movement.motions.forEntity(actorId);
+  assert.equal(motion.cause.mechanism, "portal");
+  assert.equal(motion.from.x, 3);
+  assert.equal(world.entity(actorId).state.speedBoost.phase, "full");
+  const snapshot = world.snapshot();
+  const result = runToStop(run, 60, tick);
+  // 两次传送后仍然加速，滑出冰面后撞到地图右边界。
+  assert.deepEqual(result.events, ["teleport", "speed-impact"]);
+  assert.deepEqual(result.starts, []);
+  assert.deepEqual(result.motions[0], [5, 6, "portal", motion.durationMs]);
+  assert.deepEqual(result.motions.map((step) => step[2]), [
+    "portal", "ice", "speed", "speed",
+  ]);
+  assert.deepEqual(result.attempts, [[6, true], [7, true], [8, true], [9, true], [10, false]]);
+  world.restore(snapshot);
+  assert.deepEqual(runToStop(run, 60, tick), result);
+});
+
 for (const hz of [30, 60, 120]) {
   test(`加速进入旋风后同一动作驱动飞行和落地续步（${hz}Hz）`, () => {
     const result = trace(hz, [
-      { type: Type.SPEED, x: 1, y: 0, direction: "right" },
+      speed,
       { type: Type.WHIRLWIND, x: 2, y: 0 },
       { type: Type.ICE, x: 3, y: 0 },
       { type: Type.SPEED, x: 4, y: 0, direction: "left" },
@@ -126,6 +161,28 @@ for (const hz of [30, 60, 120]) {
       [4, 5, "portal", 266],
       [5, 6, "ice", 266],
     ]);
+    assert.equal(result.x, 6);
+  });
+
+  test(`加速过门只迈出一次，保留入格时长、余量和量化误差（${hz}Hz）`, () => {
+    const { starts, attempts, events, motions } = trace(hz, [speed, portal(2), portal(6)]);
+    assert.deepEqual(attempts, [[2, true], [7, true], [8, true], [9, true]]);
+    assert.deepEqual(events, ["teleport"]);
+    assert.equal(starts.length, 1);
+    const incomingMs = motions[0][3];
+    assert.deepEqual(motions[1], [6, 7, "portal", incomingMs]);
+    assert.equal(motions[2][2], "speed");
+    const acceleratedMs = incomingMs + motions[2][3];
+    assert.ok(Math.abs(acceleratedMs - 2 * MOVEMENT.speed.cellMs) <= 500 / hz + 0.01);
+    assert.deepEqual(motions[3], [8, 9, "speed", 266]);
+  });
+
+  test(`加速过门受阻停在出口，只处理一次前方接触（${hz}Hz）`, () => {
+    const result = trace(hz, [
+      speed, portal(2), portal(6), { type: Type.SNOW, x: 7, y: 0 },
+    ]);
+    assert.deepEqual(result.attempts, [[2, true], [7, false]]);
+    assert.deepEqual(result.events, ["teleport", "missing-item", "speed-impact"]);
     assert.equal(result.x, 6);
   });
 

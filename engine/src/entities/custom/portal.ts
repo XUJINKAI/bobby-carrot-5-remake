@@ -3,9 +3,9 @@ import {
   normalizeColorHex,
   type JsonValue,
 } from "@bobby/model";
-import { createDelayedMoveRuntimeAction } from "../../world/action/builtinActions.js";
 import type { Behavior } from "../../world/behavior/Behavior.js";
 import { defineEntityModule, type EntityModule } from "../EntityModule.js";
+import { createBobbyMovement } from "../player/BobbyMovement.js";
 
 const portalBehavior: Behavior = {
   id: "portal",
@@ -23,14 +23,12 @@ const portalBehavior: Behavior = {
     );
     if (targetHasPlayer) return;
     commands.relocate(actor.id, target.anchor.x, target.anchor.y);
-    commands.startAction(
-      createDelayedMoveRuntimeAction(actor.id, direction, 0, {
-        mechanism: "portal",
-        sourceEntityId: target.id,
-        blocksInput: true,
-        moveCadenceMs: movement?.motion?.durationMs ?? 0,
-      }),
-    );
+    commands.startAction(createBobbyMovement(actor.id, {
+      kind: "portal",
+      direction,
+      sourceEntityId: target.id,
+      cadenceMs: movement?.motion?.durationMs ?? 0,
+    }));
     commands.emit({
       type: "teleport",
       entityId: self.entity.id,

@@ -30,14 +30,16 @@ type SurfaceRun = {
   sameDirectionRequested: boolean;
 };
 
-type GroundContinuation = SurfaceRun | {
-  kind: "flight-landing";
+type ExitStep = {
+  kind: "flight-landing" | "portal";
   direction: Direction;
   sourceEntityId: EntityId;
+  cadenceMs?: number;
 };
 
 type BobbyMovementState = {
-  ground: GroundContinuation | null;
+  ground: SurfaceRun | null;
+  exit: ExitStep | null;
   cadenceCarryMs: number;
 };
 
@@ -75,13 +77,17 @@ export function createGroundMovement(
 /** 起飞时清空地面续行，空中移动由角色的 flying 状态驱动。 */
 export function createBobbyMovement(
   ownerEntityId: EntityId,
-  ground: GroundContinuation | null = null,
+  request: SurfaceRun | ExitStep | null = null,
 ): RuntimeActionSpec {
   return {
     kind: BOBBY_MOVEMENT,
     ownerEntityId,
     blocksInput: true,
-    state: { ground, cadenceCarryMs: 0 } satisfies BobbyMovementState,
+    state: {
+      ground: request?.kind === "surface" ? request : null,
+      exit: request?.kind === "surface" ? null : request,
+      cadenceCarryMs: 0,
+    } satisfies BobbyMovementState,
   };
 }
 
@@ -101,12 +107,14 @@ export const bobbyMovementAction: RuntimeActionDefinition = {
   kind: BOBBY_MOVEMENT,
 
   onRepeat(state, incoming) {
-    const current = (state as BobbyMovementState).ground;
-    const next = (incoming as BobbyMovementState).ground;
-    // 连续过格只更新入格节拍。起飞、落地各自从新的节拍开始。
-    if (current?.kind === "surface" && next?.kind === "surface")
-      current.slideMs = next.slideMs;
-    else Object.assign(state, incoming);
+    const current = state as BobbyMovementState;
+    const next = incoming as BobbyMovementState;
+    // 出口只指定下一步，保留地面过程的加速余量、续按和计时误差。
+    if (next.exit) current.exit = next.exit;
+    else if (next.ground) {
+      if (current.ground) current.ground.slideMs = next.ground.slideMs;
+      else current.ground = next.ground;
+    } else Object.assign(current, next);
   },
 
   onIntent({ action, intent, query }) {
@@ -117,7 +125,7 @@ export const bobbyMovementAction: RuntimeActionDefinition = {
     )
       return;
     const ground = (action.state as BobbyMovementState).ground;
-    if (ground?.kind !== "surface") return;
+    if (!ground) return;
     const owner = query.entity(intent.actorId);
     const boost = readBobbySpeedBoost(owner?.state);
     if (!owner || !boost) return;
@@ -144,14 +152,19 @@ export const bobbyMovementAction: RuntimeActionDefinition = {
         cadenceMs: resolveActionMovementCadenceMs(action, MOVEMENT.flight, time.stepMs),
       });
     }
-    const state = (action.state as BobbyMovementState).ground;
-    if (!state) return "complete";
-    if (state.kind === "flight-landing")
-      return move(owner.id, state.direction, {
+    const movement = action.state as BobbyMovementState;
+    const { ground: state, exit } = movement;
+    if (exit) {
+      // 零时长移动可能在本次裁决内触发下一次交接，先消费当前请求。
+      movement.exit = null;
+      return move(owner.id, exit.direction, {
         type: "forced",
-        mechanism: state.kind,
-        sourceEntityId: state.sourceEntityId,
-      }, "complete");
+        mechanism: exit.kind,
+        sourceEntityId: exit.sourceEntityId,
+        ...(exit.cadenceMs ? { cadenceMs: exit.cadenceMs } : {}),
+      }, state ? "running" : "complete");
+    }
+    if (!state) return "complete";
 
     if (state.delayMs > 0) {
       state.delayMs -= time.stepMs;
@@ -192,15 +205,16 @@ export const bobbyMovementAction: RuntimeActionDefinition = {
   onIntentResult({ action, intent, result, query, commands }) {
     if (result.moved) return;
     const owner = query.entity(intent.actorId);
-    const ground = (action.state as BobbyMovementState).ground;
-    // 落地的最后一步由 Scheduler 结算完成，连续移动在失败时才需要显式取消。
-    if (ground?.kind !== "flight-landing") commands.cancelAction(action.id);
-    if (!owner || !result.blocked) return;
+    // 单步请求由 Scheduler 结算，只有仍在续行的过程需要取消。
+    if (action.state.ground || isBobbyFlying(owner?.state)) commands.cancelAction(action.id);
+    if (!owner || !result.blocked || intent.cause.type !== "forced") return;
+    // 出口续步会继承加速，地面撞击取决于受阻时的角色状态。
+    const { mechanism } = intent.cause;
     const position = { entityId: owner.id, ...owner.anchor };
-    if (isBobbyFlying(owner.state))
+    if (mechanism === "flight")
       commands.emit({ type: "flight-path-invalid", ...position, reason: result.passage.reason });
-    else if (ground?.kind === "flight-landing")
-      commands.emit({ type: "forced-movement-impact", ...position, data: { mechanism: ground.kind } });
+    else if (mechanism === "flight-landing")
+      commands.emit({ type: "forced-movement-impact", ...position, data: { mechanism } });
     else if (readBobbySpeedBoost(owner.state))
       commands.emit({ type: "speed-impact", entityId: owner.id });
   },

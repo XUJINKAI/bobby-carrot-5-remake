@@ -83,12 +83,13 @@ onLeave / onEnter 的移动必须产生 semantic `MoveIntent`，再交回 World 
 继续走 `CommandQueue`；RuntimeAction 不提交宿主 effect intent。低层 `move` command 只用于
 resolver 已经批准后的 transaction commit。
 
-Bobby 的地面续行、飞行和落地续步共用一个按角色推进的 `bobby-movement`。
+Bobby 的连续移动和出口续步共用一个按角色推进的 `bobby-movement`。
 
 ```text
 Speed / Ice 中点 ────▶ 地面续行 ──▶ 格末按地形、方向和加速余量决定下一步
 Whirlwind 中点 ──────▶ 起飞准备 ──▶ 抵达后按飞行方向逐格续行
 Landing 抵达 ────────▶ 落地续步 ──▶ 按角色步速尝试前进一格
+Portal 中点 ─────────▶ 切换出口 ──▶ 按入格时长尝试前进一格
                                             │
                          每次只发出一个 MoveIntent
                                             ▼
@@ -107,7 +108,12 @@ Whirlwind 在入格中点接管，清空地面续行和节拍余量。原入格�
 Landing 在中点开始下降，抵达时结束飞行并请求一次续步。该步以
 `complete + intents` 交给 World 裁决，受阻时产生一次撞击，进入新地形时由新接触决定后续移动。
 
-Entity-specific RuntimeAction 应与对应 `EntityModule` 共置并由 builtin module registry 组合；`world/action/builtinActions.ts` 只保留 delay / delayed-move 之类与具体机关无关的通用过程。
+Portal 在中点提交重定位和出口续步。出口续步只占用下一次移动，Bobby 在发出请求前
+取走这一步，保证下一次接触可以立即写入新的请求。若有地面续行，保留其加速余量、
+续按和节拍误差，等出口运动完成后再计算下一步。独立的出口续步随移动结果结算。
+通行和受阻规则见 [Portal](../extensions.md#portal)。
+
+Entity 专属 RuntimeAction 与对应的 `EntityModule` 一起注册，World 内置动作提供通用的 `delay`。
 
 ### Locked input observation
 

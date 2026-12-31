@@ -78,6 +78,5 @@ test("BehaviorRegistry is built from the same builtin EntityModule list", () => 
 test("RuntimeActionRegistry composes core actions with Entity-owned actions", () => {
   const registry = createBuiltinRuntimeActionRegistry();
   assert.equal(registry.require("delay").kind, "delay");
-  assert.equal(registry.require("delayed-move").kind, "delayed-move");
   assert.equal(registry.require("bobby-movement").kind, "bobby-movement");
 });
