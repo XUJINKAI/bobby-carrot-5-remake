@@ -77,6 +77,17 @@ export class BehaviorRuntime {
       behavior.onInitialize?.(context);
   }
 
+  tick(
+    entity: EntityInstance,
+    presence: EntityPresence,
+    queue: CommandQueue,
+    time: WorldTick,
+  ): void {
+    const context = this.context(entity, presence, entity, undefined, queue, undefined, time);
+    for (const behavior of this.resolve(entity))
+      behavior.onTick?.(context);
+  }
+
   runHook(
     hook: BehaviorMovementHook,
     presence: EntityPresence,

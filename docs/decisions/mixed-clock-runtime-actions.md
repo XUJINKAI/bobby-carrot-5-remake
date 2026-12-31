@@ -72,7 +72,7 @@ Action 可以声明：
 ```ts
 blocksInput?: boolean;
 focus?: {
-  entityId: EntityId;
+  entityIds: readonly EntityId[];
 };
 ```
 
@@ -147,32 +147,44 @@ Entity 专属 RuntimeAction 与对应的 `EntityModule` 一起注册，World 内
 因此 RuntimeAction 可以声明 `onIntent`：
 
 ```text
-InputController
-  -> ControlBinding -> semantic player MoveIntent
-  -> World.observeIntents
-  -> RuntimeAction.onIntent
+InputController → ControlBinding → 玩家 MoveIntent
+  → GameplaySession 分出受阻的输入
+  → RuntimeActionScheduler.observeIntentsWithEffects
+  → RuntimeAction.onIntent
 ```
 
-这个入口只允许 Action 修改自己的 snapshot state；它不能执行 movement，也不能直接修改 EntityStore。真正的移动仍只能由 Action 后续 `update()` 产生 semantic intent，再交回 `World.step()`。
+这个入口只允许 Action 更新自己的快照状态。真正的移动由后续 `update()` 发出意图，
+在 `World.update()` 中与其他动作的意图合并裁决。
 
 这样 InputController 不需要知道 Speed / Ice 等机关，RuntimeAction 也不需要反向读取键盘、摇杆或 DOM 状态。
 
 ## WorldTick phase barriers
 
-一个 WorldTick 使用稳定的 phase barrier：
-
 ```text
-RuntimeAction update
-  -> commit Action commands
-  -> resolve + commit Action semantic intents
-  -> Behavior onTick
-  -> commit Behavior commands
-  -> terminal evaluation / events
+记录拍首的动作 ID
+  ↓
+推进 WorldMotion，逐个提交移动标记的命令
+  ↓
+拍首动作按整拍推进并提交命令 ───────────┐
+  ↓                                  ├─ 收集两批移动意图
+标记新建的动作按各自的剩余时间推进并共同提交 ┘
+  ↓
+整组裁决移动 → 回报每个动作的结果 → 提交结果命令
+  ↓
+Behavior.onTick 读取新状态并提交命令
 ```
 
-后一个 phase 必须读取前一个 phase 已 commit 的 World。RuntimeAction 产生的 semantic movement 因此会在同一 tick 内完整经过 World resolver；随后执行的 `Behavior.onTick` 看到的是移动后的坐标和状态，而不是 tick 开始时的旧 snapshot。
+例如一段 100ms 的运动已走过 30ms，本拍再推进 70ms。中点启动的动作本拍获得 50ms，
+抵达时启动的动作获得 0ms，仍执行一次 `update()`。同一批动作读取相同的已提交世界。
+两批动作的移动意图共用一个 `MovementTransaction`，因此可以相互检测参与者和目标格冲突。
 
-Action scheduler 内部仍按稳定 action id 顺序更新。多个 Action 可以在同一 phase 产生 intents，但不能通过 Promise、callback 或 presentation completion 隐式改变 phase 顺序。
+`MovementRuntime` 按每段运动本拍实际走过的时间计算余量。`World` 从标记提交结果
+`mutations.actionsStarted` 取得新 ID。`onRepeat` 保留原 ID，每拍只推进一次。
+`RuntimeActionScheduler` 按 ID 顺序执行，跳过已取消和正在等结果的动作。
+动作命令、移动意图裁决和 `onTick` 阶段新建的动作从下一拍开始推进。
+
+世界进入终局时跳过后续阶段。若移动裁决触发终局，先回报本组移动结果，
+再由 `World` 统一取消剩余动作并中断进行中的运动。
 
 ## WorldStep / multi-actor
 
@@ -187,21 +199,9 @@ Action scheduler 内部仍按稳定 action id 顺序更新。多个 Action 可�
 
 ## Snapshot / Undo
 
-World snapshot 保存 gameplay：
-
-```text
-EntityStore
-GlobalState
-RuntimeActionScheduler state
-```
-
-不保存：
-
-```text
-Visual tween
-Camera tween
-PresentationFrame
-```
+`WorldSnapshot` 保存 Entity、全局状态、动作、运动及其标记进度、角色生命周期和终局。
+拍首动作 ID 和标记交接的时间只在一次 `World.update()` 内使用。
+视觉补间、镜头补间和表现帧归表现层管理。
 
 Undo 边界属于玩家发起的 semantic intent group，而不是 `forced: boolean`。后续由一个玩家输入触发的 Ice / Leaf 等连续 gameplay sequence 不应额外制造用户 Undo 点。Undo 恢复 gameplay 后丢弃当前 Presentation transition。
 

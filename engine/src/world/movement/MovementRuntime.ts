@@ -27,7 +27,11 @@ export interface MovementRuntimeSnapshot {
 
 export interface MovementAdvanceVisitor {
   progressed(motion: WorldMotion): void;
-  marker(motion: WorldMotion, marker: MovementMarkerDefinition): void;
+  marker(
+    motion: WorldMotion,
+    marker: MovementMarkerDefinition,
+    remainingMs: number,
+  ): void;
   completed(motion: WorldMotion): void;
 }
 
@@ -108,8 +112,8 @@ export class MovementRuntime {
 
   advance(stepMs: number, visitor: MovementAdvanceVisitor): void {
     const safeStepMs = Math.max(0, Number.isFinite(stepMs) ? stepMs : 0);
-    const ids = this.running.map((motion) => motion.id);
-    for (const id of ids) this.advanceOne(id, safeStepMs, visitor);
+    for (const id of this.motions.runningIds)
+      this.advanceOne(id, safeStepMs, visitor);
   }
 
   interruptEntity(
@@ -177,10 +181,11 @@ export class MovementRuntime {
     const plan = this.plans.get(motionId);
     if (!motion || !plan || motion.status !== "running") return;
 
+    const initialElapsed = motion.elapsedMs;
     const targetElapsed =
       motion.durationMs === 0
         ? 0
-        : Math.min(motion.durationMs, motion.elapsedMs + stepMs);
+        : Math.min(motion.durationMs, initialElapsed + stepMs);
     const targetProgress =
       motion.durationMs === 0 ? 1 : targetElapsed / motion.durationMs;
 
@@ -189,7 +194,13 @@ export class MovementRuntime {
       if (marker.progress > targetProgress) break;
       this.progressTo(motion, marker.progress, visitor);
       plan.nextMarkerIndex += 1;
-      visitor.marker(structuredClone(motion), structuredClone(marker));
+      // 同一拍可以经过多个标记，每次只扣除从本拍起点到当前标记的耗时。
+      const consumedMs = motion.elapsedMs - initialElapsed;
+      visitor.marker(
+        structuredClone(motion),
+        structuredClone(marker),
+        Math.max(0, stepMs - consumedMs),
+      );
       if (
         !this.motions.mutable(motion.id) ||
         motion.status !== "running"

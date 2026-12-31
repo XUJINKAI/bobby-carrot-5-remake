@@ -23,7 +23,7 @@ import { RuntimeActionScheduler } from "./action/RuntimeActionScheduler.js";
 import { BehaviorRuntime } from "./behavior/BehaviorRuntime.js";
 import { TickIndex } from "./behavior/TickIndex.js";
 import { CommandQueue } from "./behavior/CommandQueue.js";
-import { WorldDeltaSequence, type WorldDelta } from "./delta/WorldDelta.js";
+import { WorldDeltaSequence } from "./delta/WorldDelta.js";
 import type {
   MovementContext,
 } from "./behavior/Behavior.js";
@@ -58,7 +58,6 @@ import {
   mergeWorldMutationSummary,
   mergeWorldStepResult,
   type EntityMotionRequest,
-  type WorldMutationSummary,
   type WorldStepResult,
 } from "./movement/WorldStepResult.js";
 import type { EntityPresence } from "./spatial/EntityPresence.js";
@@ -72,6 +71,11 @@ import type {
   WinConditionState,
   WorldEvent,
 } from "./WorldTypes.js";
+
+interface ActionHandoff {
+  ids: readonly RuntimeActionId[];
+  stepMs: number;
+}
 
 export interface WorldSnapshot {
   entities: EntityStoreSnapshot;
@@ -245,7 +249,7 @@ export class World {
   }
 
   get inputBlocked(): boolean {
-    return this.actions.inputBlocked || this.movement.running.length > 0;
+    return this.actions.inputBlocked || this.movement.motions.hasRunning;
   }
 
   isInputBlockedFor(actorId: EntityId): boolean {
@@ -392,125 +396,69 @@ export class World {
     return result;
   }
 
-  /**
-   * 一个 WorldTick 分成稳定 phase：
-   * Movement markers -> RuntimeAction commands -> RuntimeAction intents -> Behavior onTick。
-   * 每个 phase commit 后，后续 phase 才读取新的 World。
-   */
   update(time: WorldTick): WorldStepResult {
     const result = emptyWorldStepResult();
-    if (time.stepMs <= 0 || !this.outcome.playing)
-      return result;
+    if (time.stepMs <= 0 || !this.outcome.playing) return result;
 
     this.currentWorldTick = time.tick;
-    const actionsAtTickStart = this.actions.active.map((action) => action.id);
-    this.state.elapsedMs += time.stepMs;
-    const movementActionBudgets = this.advanceMotions(time.stepMs, result);
-    this.settleTerminalRuntime(result);
-    if (!this.outcome.playing) {
-      this.currentWorldTick = null;
+    try {
+      this.state.elapsedMs += time.stepMs;
+      this.advanceTick(time, result);
+      this.settleTerminalRuntime(result);
       return result;
+    } finally {
+      this.currentWorldTick = null;
     }
+  }
 
-    const actionsStartedByMovement = this.actions.active
-      .map((action) => action.id)
-      .filter((id) => !actionsAtTickStart.includes(id));
+  private advanceTick(time: WorldTick, result: WorldStepResult): void {
+    const existing = this.actions.activeIds;
+    const handoffs = this.advanceMotions(time.stepMs, result);
+    if (!this.outcome.playing) return;
+
+    // 先提交拍首动作的命令。只有移动标记新建的动作可以在本拍接续。
     const actionQueue = new CommandQueue();
-    const actionRequests = this.actions.update(
-      time,
-      this.query,
-      actionQueue,
-      actionsAtTickStart,
-    );
-    const actionCommit = this.committer.commit(actionQueue, this.deltaClock());
-    absorbCommit(result, actionCommit);
-    this.lifecycle.settle(result);
-    this.lifecycle.evaluateRules(result);
-    this.settleTerminalRuntime(result);
-    if (!this.outcome.playing) {
-      this.currentWorldTick = null;
-      return result;
+    const requests = this.actions.update(time, this.query, actionQueue, existing);
+    this.commitTickPhase(actionQueue, result);
+    if (!this.outcome.playing) return;
+
+    if (handoffs.length > 0) {
+      const queue = new CommandQueue();
+      for (const { ids, stepMs } of handoffs) {
+        const remaining = { tick: time.tick, stepMs };
+        requests.push(...this.actions.update(remaining, this.query, queue, ids));
+      }
+      this.commitTickPhase(queue, result);
+      if (!this.outcome.playing) return;
     }
 
-    const handoffQueue = new CommandQueue();
-    const handoffRequests = actionsStartedByMovement.flatMap((actionId) =>
-      this.actions.update(
-        {
-          tick: time.tick,
-          stepMs: movementActionBudgets.get(actionId) ?? 0,
-        },
-        this.query,
-        handoffQueue,
-        [actionId],
-      )
-    );
-    const handoffCommit = this.committer.commit(
-      handoffQueue,
-      this.deltaClock(),
-    );
-    absorbCommit(result, handoffCommit);
-    this.lifecycle.settle(result);
-    this.lifecycle.evaluateRules(result);
-    this.settleTerminalRuntime(result);
-    if (!this.outcome.playing) {
-      this.currentWorldTick = null;
-      return result;
-    }
-
-    const readyActionRequests = [...actionRequests, ...handoffRequests];
-    if (readyActionRequests.length > 0) {
-      const actionStep = this.resolveIntentGroup({
-        intents: readyActionRequests.map((request) => request.intent),
+    // 两批动作共用一次移动裁决，终局清理前仍要把结果交回动作。
+    if (requests.length > 0) {
+      const step = this.resolveIntentGroup({
+        intents: requests.map((request) => request.intent),
         historyBoundary: false,
       });
-      mergeWorldStepResult(result, actionStep);
-      const resultQueue = new CommandQueue();
-      this.actions.resolveIntentResults(
-        readyActionRequests,
-        actionStep.moves,
-        this.query,
-        resultQueue,
-      );
-      const resultCommit = this.committer.commit(
-        resultQueue,
-        this.deltaClock(),
-      );
-      absorbCommit(result, resultCommit);
-      this.lifecycle.settle(result);
-      this.lifecycle.evaluateRules(result);
-      this.settleTerminalRuntime(result);
-      if (!this.outcome.playing) {
-        this.currentWorldTick = null;
-        return result;
-      }
+      mergeWorldStepResult(result, step);
+      const queue = new CommandQueue();
+      this.actions.resolveIntentResults(requests, step.moves, this.query, queue);
+      this.commitTickPhase(queue, result);
+      if (!this.outcome.playing) return;
     }
 
     const tickQueue = new CommandQueue();
-    const snapshot = this.tickIndex.entityIds();
-    for (const entityId of snapshot) {
-      const entity = this.entities.get(entityId);
-      const presence = this.spatial.presencesForEntity(entityId)[0];
-      if (!entity || !presence) continue;
-      const context = this.behaviorRuntime.context(
-        entity,
-        presence,
-        entity,
-        undefined,
-        tickQueue,
-        undefined,
-        time,
-      );
-      for (const behavior of this.behaviorRuntime.resolve(entity))
-        behavior.onTick?.(context);
+    for (const id of this.tickIndex.entityIds()) {
+      const entity = this.entities.get(id);
+      const presence = this.spatial.presencesForEntity(id)[0];
+      if (entity && presence)
+        this.behaviorRuntime.tick(entity, presence, tickQueue, time);
     }
+    this.commitTickPhase(tickQueue, result);
+  }
 
-    const tickCommit = this.committer.commit(tickQueue, this.deltaClock());
-    absorbCommit(result, tickCommit);
+  private commitTickPhase(queue: CommandQueue, result: WorldStepResult): void {
+    absorbCommit(result, this.committer.commit(queue, this.deltaClock()));
     this.lifecycle.settle(result);
     this.lifecycle.evaluateRules(result);
-    this.settleTerminalRuntime(result);
-    this.currentWorldTick = null;
-    return result;
   }
 
   private startMotions(
@@ -557,19 +505,8 @@ export class World {
     this.advanceMotions(0, result);
   }
 
-  /**
-   * 推进 motion，并记录 marker 新建 Action 在当前 tick 还可消费的真实时间。
-   * marker 前已用于 motion 的时间不能再次交给 Action，否则大 tick 会重复计时；
-   * 剩余时间也不能直接丢弃，否则连续机关会在每格之间产生一个空 tick。
-   */
-  private advanceMotions(
-    stepMs: number,
-    result: WorldStepResult,
-  ): ReadonlyMap<RuntimeActionId, number> {
-    const initialElapsed = new Map(
-      this.movement.running.map((motion) => [motion.id, motion.elapsedMs]),
-    );
-    const actionBudgets = new Map<RuntimeActionId, number>();
+  private advanceMotions(stepMs: number, result: WorldStepResult): ActionHandoff[] {
+    const handoffs: ActionHandoff[] = [];
     this.movement.advance(stepMs, {
       progressed: (motion) => {
         result.deltas.push(
@@ -579,26 +516,15 @@ export class World {
           ),
         );
       },
-      marker: (motion, marker) => {
-        const actionsBeforeMarker = new Set(
-          this.actions.active.map((action) => action.id),
-        );
+      marker: (motion, marker, remainingMs) => {
         result.deltas.push(
           this.deltaSequence.create(
             { type: "motion-marker", motion, marker: marker.id },
             this.deltaClock(),
           ),
         );
-        this.runMovementMarker(motion, marker, result);
-        const consumedMs = Math.max(
-          0,
-          motion.elapsedMs - (initialElapsed.get(motion.id) ?? 0),
-        );
-        const remainingMs = Math.max(0, stepMs - consumedMs);
-        for (const action of this.actions.active) {
-          if (!actionsBeforeMarker.has(action.id))
-            actionBudgets.set(action.id, remainingMs);
-        }
+        const ids = this.runMovementMarker(motion, marker, result);
+        if (ids.length > 0) handoffs.push({ ids, stepMs: remainingMs });
       },
       completed: (motion) => {
         result.deltas.push(
@@ -610,17 +536,17 @@ export class World {
         this.lifecycle.evaluateRules(result);
       },
     });
-    return actionBudgets;
+    return handoffs;
   }
 
   private runMovementMarker(
     motion: WorldMotion,
     marker: MovementMarkerDefinition,
     result: WorldStepResult,
-  ): void {
+  ): readonly RuntimeActionId[] {
     const plan = this.movement.plan(motion.id);
     const actor = this.entities.get(motion.entityId);
-    if (!plan || !actor) return;
+    if (!plan || !actor) return [];
     const queue = new CommandQueue();
     const movement: MovementContext = {
       from: motion.from,
@@ -650,6 +576,7 @@ export class World {
     const commit = this.committer.commit(queue, this.deltaClock());
     absorbCommit(result, commit);
     this.lifecycle.settle(result, motion.entityId);
+    return commit.mutations.actionsStarted;
   }
 
   /** Terminal World 不再推进 gameplay；所有仍在运行的过程必须在同一结算点结束。 */
@@ -657,8 +584,8 @@ export class World {
     if (this.outcome.playing) return;
 
     const cancellationQueue = new CommandQueue();
-    for (const action of this.actions.active)
-      cancellationQueue.cancelAction(action.id, "world-finished");
+    for (const id of this.actions.activeIds)
+      cancellationQueue.cancelAction(id, "world-finished");
     absorbCommit(
       result,
       this.committer.commit(cancellationQueue, this.deltaClock()),
@@ -765,10 +692,6 @@ function absorbCommit(target: WorldStepResult, commit: WorldCommitResult): void 
   target.events.push(...commit.events.map((event) => structuredClone(event)));
   target.deltas.push(...commit.deltas.map((delta) => structuredClone(delta)));
   mergeWorldMutationSummary(target.mutations, commit.mutations);
-}
-
-function pushUnique<T>(values: T[], value: T): void {
-  if (!values.includes(value)) values.push(value);
 }
 
 function safeDuration(value: number): number {

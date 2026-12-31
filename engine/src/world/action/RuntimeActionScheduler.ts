@@ -26,10 +26,12 @@ export class RuntimeActionScheduler {
 
   constructor(private readonly registry: RuntimeActionRegistry) {}
 
+  get activeIds(): readonly RuntimeActionId[] {
+    return [...this.actions.keys()].sort((a, b) => a - b);
+  }
+
   get active(): readonly RuntimeActionInstance[] {
-    return [...this.actions.values()]
-      .sort((a, b) => a.id - b.id)
-      .map((action) => structuredClone(action));
+    return this.activeIds.map((id) => structuredClone(this.actions.get(id)!));
   }
 
   get inputBlocked(): boolean {
@@ -151,8 +153,7 @@ export class RuntimeActionScheduler {
   ): RuntimeActionIntentObservation {
     let disposition: RuntimeActionInputDisposition = "retry";
     let stateChanged = false;
-    const ids = [...this.actions.keys()].sort((a, b) => a - b);
-    for (const id of ids) {
+    for (const id of this.activeIds) {
       if (this.settling.has(id)) continue;
       const action = this.actions.get(id);
       if (!action) continue;
@@ -168,20 +169,17 @@ export class RuntimeActionScheduler {
     return { disposition, stateChanged };
   }
 
+  /** 按拍首快照或标记提交的创建顺序推进。轮到某个 ID 时，它可能已被前一批命令取消。 */
   update(
     time: WorldTick,
     query: WorldQueryApi,
     commands: WorldCommandApi,
-    eligibleIds?: readonly RuntimeActionId[],
+    ids: readonly RuntimeActionId[] = this.activeIds,
   ): RuntimeActionIntentRequest[] {
     const requests: RuntimeActionIntentRequest[] = [];
-    const eligible = eligibleIds ? new Set(eligibleIds) : null;
-    const ids = [...this.actions.keys()]
-      .filter((id) => (eligible?.has(id) ?? true) && !this.settling.has(id))
-      .sort((a, b) => a - b);
     for (const id of ids) {
       const action = this.actions.get(id);
-      if (!action) continue;
+      if (!action || this.settling.has(id)) continue;
       const result = this.registry.require(action.kind).update({
         action,
         time,
@@ -238,7 +236,7 @@ export class RuntimeActionScheduler {
   snapshot(): RuntimeActionSchedulerSnapshot {
     return {
       nextId: this.nextIdValue,
-      actions: this.active.map((action) => structuredClone(action)),
+      actions: [...this.active],
       settling: [...this.settling.entries()]
         .sort(([left], [right]) => left - right)
         .map(([actionId, pendingResults]) => ({ actionId, pendingResults })),

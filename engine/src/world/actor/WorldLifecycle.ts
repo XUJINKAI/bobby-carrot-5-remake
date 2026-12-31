@@ -61,7 +61,7 @@ export class WorldLifecycle {
 
   evaluateRules(result: WorldStepResult): void {
     if (!this.outcome.playing) return;
-    if (this.rules.completionReady(this.movement.running.length > 0)) {
+    if (this.rules.completionReady(this.movement.motions.hasRunning)) {
       this.finish("won", result);
       return;
     }
