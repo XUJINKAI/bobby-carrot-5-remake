@@ -153,6 +153,7 @@ export class World {
       () => this.state,
       options.facts,
       this.movement.motions,
+      this.actions,
     );
     assertDistinctPlayerAnchors(this.query);
     this.inspector = new WorldInspector(this.entities, this.spatial);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { MapEntityTypeId } from "@bobby/model";
 import {
   DEFAULT_SPEED_CONTINUATION_CELLS,
-} from "../../engine/dist/entities/original/speed.js";
+} from "../../engine/dist/entities/original/surface-run.js";
 import {
   SPEED_MOVEMENT,
 } from "../../engine/dist/entities/movement/MovementCadence.js";

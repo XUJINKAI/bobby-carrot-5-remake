@@ -37,6 +37,19 @@ export class RuntimeActionScheduler {
     );
   }
 
+  /** 已发出最后一批意图、仅等待结果的 Action 不会继续驱动 owner。 */
+  hasRunningAction(ownerEntityId: EntityId, kind: string): boolean {
+    for (const action of this.actions.values()) {
+      if (
+        action.ownerEntityId === ownerEntityId &&
+        action.kind === kind &&
+        !this.settling.has(action.id)
+      )
+        return true;
+    }
+    return false;
+  }
+
   /** owner-scoped lock 只阻塞对应 actor；无 owner 或 focus 仍是 world-level lock。 */
   isInputBlockedFor(entityId: EntityId): boolean {
     return [...this.actions.values()].some((action) => {

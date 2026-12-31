@@ -117,6 +117,12 @@ Ice 在移动中点接管角色表现：步行进入时只播放前半格行走�
 以权威 `WorldMotion` 完成与下一段启动为交接边界，Presentation 到达格末时保持当前移动
 姿势，避免在相邻冰格之间短暂插入站姿。
 
+在 `custom-maps/original-patch/39/39-1.json` 上，模拟器实测 Speed 接 Ice 时 Bobby
+快速滑行，同时保留滑冰姿势和身后的加速拖尾。UP9 普通版 `a.M()` 偏移 771～815、
+高清版偏移 534～565 均在加速移动成功后检查出发格。出发格为 Ice 时设置滑行标记，
+将加速余量重置为 3。因此从最后一块冰面滑出的这一步仍是快速滑行，随后在普通地面
+按 Speed 的余量续行。加速余量耗尽后到达冰面，则沿用普通滑冰规则。
+
 玩家下一次是否能行动、forced movement 何时继续等 gameplay sequencing 由 RuntimeActionScheduler 决定，而不是由 VisualRuntime `isAnimating` 决定。
 
 ## 4. RuntimeAction 与原版阻塞过程

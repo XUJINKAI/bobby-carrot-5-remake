@@ -146,6 +146,9 @@ test("delayed move action settles its final semantic intent before completing", 
       return id === 7 ? { id: 7 } : undefined;
     },
   };
+  assert.equal(scheduler.hasRunningAction(7, "delayed-move"), true);
+  assert.equal(scheduler.hasRunningAction(8, "delayed-move"), false);
+  assert.equal(scheduler.hasRunningAction(7, "delay"), false);
 
   assert.deepEqual(
     scheduler.update({ tick: 0, stepMs: 62.5 }, actionQuery, commands),
@@ -157,6 +160,7 @@ test("delayed move action settles its final semantic intent before completing", 
     actionQuery,
     commands,
   );
+  assert.equal(scheduler.hasRunningAction(7, "delayed-move"), false);
   assert.deepEqual(requests, [
     {
       actionId: 1,

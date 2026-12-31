@@ -190,14 +190,18 @@ const bobbyVisual = {
       );
     }
 
-    // 步行进入 Ice 时只播放前半格行走动画，中点后切到固定滑行姿势。
+    // 冰面只接管姿势，加速拖尾与行走、驾驶共用同一份速度状态。
     if (iceSlidePose) {
-      return composition(context, {
-        asset: BOBBY_VISUAL_ASSETS.move[direction],
-        frameColumns: 8,
-        frameRows: 1,
-        frameIndex: BOBBY_ICE_FRAME,
-      });
+      return composition(
+        context,
+        {
+          asset: BOBBY_VISUAL_ASSETS.move[direction],
+          frameColumns: 8,
+          frameRows: 1,
+          frameIndex: BOBBY_ICE_FRAME,
+        },
+        speedTrail(context, direction),
+      );
     }
 
     // Carry is a passive positional movement. The carrier and every carried

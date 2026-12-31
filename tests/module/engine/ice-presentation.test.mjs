@@ -31,6 +31,11 @@ function bobbyVisualOnIce(options = {}) {
   assert.ok(bobby);
   bobby.direction = options.direction ?? "right";
   if (options.mounted) bobby.state = { mountId: 2 };
+  if (options.boosted)
+    bobby.state = {
+      ...bobby.state,
+      speedBoost: { direction: bobby.direction, phase: "full" },
+    };
   const presence = spatial.presencesForEntity(bobby.id)[0];
   assert.ok(presence);
   return visuals.resolve(entities.require(MapEntityTypeId.BOBBY), {
@@ -86,6 +91,26 @@ test("Bobby switches from walking to the Ice slide pose at movement midpoint", (
   assert.equal(walking.layers[0].frameIndex, 5);
   assert.equal(sliding.layers[0].asset, "bobby-right");
   assert.equal(sliding.layers[0].frameIndex, 6);
+});
+
+test("加速入冰从中点切换为滑行姿势，连续滑行中保留身后的加速拖尾", () => {
+  for (const [animation, progress] of [
+    ["speed", 0.5],
+    ["ice", 0.1],
+    ["ice", 0.9],
+  ]) {
+    const { layers } = bobbyVisualOnIce({
+      direction: "left",
+      boosted: true,
+      runtime: { moving: true, direction: "left", animation, progress },
+    });
+    assert.deepEqual(layers.map((layer) => layer.asset), [
+      "bobby-speed-trail",
+      "bobby-left",
+    ]);
+    assert.equal(layers[0].offsetX, 48);
+    assert.equal(layers[1].frameIndex, 6);
+  }
 });
 
 test("Mower keeps a stationary vehicle visual after entering Ice", () => {

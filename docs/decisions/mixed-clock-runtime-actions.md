@@ -87,18 +87,21 @@ onLeave / onEnter 的移动必须产生 semantic `MoveIntent`，再交回 World 
 继续走 `CommandQueue`；RuntimeAction 不提交宿主 effect intent。低层 `move` command 只用于
 resolver 已经批准后的 transaction commit。
 
-例如 Ice：
+Speed 与 Ice 共用同一条按角色推进的续行过程。
 
 ```text
-Ice.onEnter
-  -> delayed-move RuntimeAction(owner = Bobby)
-  -> forced MoveIntent(mechanism = ice)
-  -> World.step
-  -> canLeave / collision / canEnter / onLeave / onEnter
-  -> EntityMotion
+首次进入 Speed / Ice ──中点──▶ surface-run(owner = Bobby)
+                                 │
+        ┌── WorldMotion 到达 ──▶ 格末读取地形、方向、加速余量 ──停止──▶ 结束
+        │                        │ 续行
+        │                        ▼
+        └─────── 通行成功 ────── World 裁决 MoveIntent ──受阻──▶ 结束
 ```
 
-这样撞墙会自然终止，滑入下一块 Ice 会由新的 `onEnter` 建立下一段 Action，且多 Bobby 时 Action 只驱动自己的 owner。
+`onEnter` 通过 `hasRunningAction` 判断当前角色的移动归属。已有续行时由该 Action 在
+WorldMotion 到达后统一决定下一步。Speed 提供方向和加速余量，Ice 保持方向并在加速有效时
+补满余量。普通滑冰继承入场速度。每步的 `mechanism` 描述出发格的动作，角色的
+`speedBoost` 独立决定加速表现。规则依据见[原版运行时动画](../reference/runtime-animation.md)。
 
 Entity-specific RuntimeAction 应与对应 `EntityModule` 共置并由 builtin module registry 组合；`world/action/builtinActions.ts` 只保留 delay / delayed-move 之类与具体机关无关的通用过程。
 

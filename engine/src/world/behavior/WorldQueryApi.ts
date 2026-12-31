@@ -1,4 +1,5 @@
 import type { GlobalState } from "../GlobalState.js";
+import type { RuntimeActionScheduler } from "../action/RuntimeActionScheduler.js";
 import type { FactId, FactRegistry } from "../../fact/FactRegistry.js";
 import type { EntityId, EntityInstance } from "../entity/EntityInstance.js";
 import type { EntityStore } from "../entity/EntityStore.js";
@@ -20,6 +21,7 @@ export class WorldQueryApi {
     private readonly globalState: () => Readonly<GlobalState>,
     private readonly facts: FactRegistry,
     private readonly motions?: WorldMotionStore,
+    private readonly actions?: Pick<RuntimeActionScheduler, "hasRunningAction">,
   ) {}
 
   inBounds(cell: CellQuery): boolean {
@@ -87,6 +89,10 @@ export class WorldQueryApi {
   motionForEntity(entityId: EntityId): Readonly<WorldMotion> | undefined {
     const motion = this.motions?.forEntity(entityId);
     return motion ? readonlyView(motion) : undefined;
+  }
+
+  hasRunningAction(ownerEntityId: EntityId, kind: string): boolean {
+    return this.actions?.hasRunningAction(ownerEntityId, kind) ?? false;
   }
 
   entityHasFact(entityId: EntityId, fact: FactId): boolean {
