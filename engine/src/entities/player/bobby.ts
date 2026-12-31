@@ -10,6 +10,7 @@ import type {
   EntityModule,
   EntityModuleDefinition,
 } from "../EntityModule.js";
+import { bobbyMovementAction } from "./BobbyMovement.js";
 import { RuntimeEntityTypeId } from "../runtime-types.js";
 import {
   clampProgress,
@@ -282,9 +283,10 @@ const bobbyVisual = {
   },
 };
 
-export const bobby: EntityModule = originalModule(definition, bobbyVisual, [
-  { behavior: bobbyMovementPolicy },
-]);
+export const bobby: EntityModule = {
+  ...originalModule(definition, bobbyVisual, [{ behavior: bobbyMovementPolicy }]),
+  runtimeActions: [bobbyMovementAction],
+};
 
 function usesClimbingPose(
   context: VisualResolveContext,

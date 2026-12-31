@@ -1,7 +1,8 @@
 import { MapEntityTypeId } from "@bobby/model";
 import type { Behavior } from "../../world/behavior/Behavior.js";
 import type { EntityModule, EntityModuleDefinition } from "../EntityModule.js";
-import { enterRunSurface, startOnSpeed, surfaceRunAction } from "./surface-run.js";
+import { createGroundMovement, enterGroundSurface } from "../player/BobbyMovement.js";
+import { surfaceAt } from "../player/GroundMovement.js";
 import {
   atlasVisual,
   directionCell,
@@ -11,8 +12,17 @@ import {
 
 const speedBoost: Behavior = {
   id: "speed-boost",
-  onInitialize: startOnSpeed,
-  onEnter: enterRunSurface,
+  onInitialize({ self, query, commands }) {
+    const surface = surfaceAt(query, self.presence.cell);
+    if (surface?.kind !== "speed" || surface.id !== self.entity.id) return;
+    const actors = query.presencesAt(self.presence.cell)
+      .filter((presence) => presence.facts.includes("player"))
+      .map((presence) => presence.entityId)
+      .sort((left, right) => left - right);
+    for (const actorId of actors)
+      commands.startAction(createGroundMovement(actorId, surface.direction));
+  },
+  onEnter: enterGroundSurface,
 };
 
 const definition: EntityModuleDefinition = {
@@ -21,7 +31,7 @@ const definition: EntityModuleDefinition = {
   presentation: { name: "Speed" },
 };
 
-const base = originalModule(
+export const speed: EntityModule = originalModule(
   definition,
   atlasVisual(definition, (context) =>
     directionCell(
@@ -34,8 +44,3 @@ const base = originalModule(
   ),
   [{ behavior: speedBoost }],
 );
-
-export const speed: EntityModule = {
-  ...base,
-  runtimeActions: [surfaceRunAction],
-};

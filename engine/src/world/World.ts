@@ -152,7 +152,6 @@ export class World {
       () => this.state,
       options.facts,
       this.movement.motions,
-      this.actions,
     );
     assertDistinctPlayerAnchors(this.query);
     this.inspector = new WorldInspector(this.entities, this.spatial);
@@ -282,7 +281,7 @@ export class World {
   }
 
   startAction(spec: RuntimeActionSpec): RuntimeActionId {
-    return this.actions.start(spec);
+    return this.actions.start(spec).id;
   }
 
   observeIntents(intents: readonly WorldIntent[]): void {

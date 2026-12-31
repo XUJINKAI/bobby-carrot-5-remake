@@ -289,7 +289,8 @@ export class WorldCommitter {
           break;
         case "start-action": {
           rollback.captureActions();
-          const id = this.actions.start(command.action);
+          const { id, created } = this.actions.start(command.action);
+          if (!created) break;
           pushUnique(mutations.actionsStarted, id);
           record({ type: "action-started", actionId: id });
           break;

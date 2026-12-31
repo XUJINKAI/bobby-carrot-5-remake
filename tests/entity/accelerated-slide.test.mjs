@@ -110,3 +110,24 @@ test("冰面接加速板再接冰面时逐格交接，恢复快照后续行一�
   world.restore(snapshot);
   assert.deepEqual(runToStop(run), first);
 });
+
+test("反复进出冰面只创建一个角色动作，结束后释放输入", () => {
+  const { world, actorId } = createRun(".>~~>~~#");
+  const starts = [];
+  for (let tick = 1; tick <= 180; tick++) {
+    const result = world.update({ tick, stepMs: 1000 / 60 });
+    starts.push(...result.mutations.actionsStarted);
+    const active = world.actions.active;
+    if (active.length) {
+      assert.equal(active.length, 1);
+      assert.equal(active[0].kind, "bobby-movement");
+      assert.equal(active[0].ownerEntityId, actorId);
+      assert.equal(active[0].id, starts[0]);
+    }
+    if (!world.isInputBlockedFor(actorId)) break;
+  }
+  assert.equal(starts.length, 1);
+  assert.equal(world.entity(actorId).anchor.x, 6);
+  assert.equal(world.isInputBlockedFor(actorId), false);
+  assert.deepEqual(world.actions.active, []);
+});

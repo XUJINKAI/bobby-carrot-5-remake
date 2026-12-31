@@ -1,32 +1,21 @@
-import { MapEntityTypeId, type Direction } from "@bobby/model";
+import type { Direction } from "@bobby/model";
 import type {
   RuntimeActionDefinition,
   RuntimeActionSpec,
 } from "../../world/action/RuntimeAction.js";
-import type {
-  BehaviorContext,
-  EntityBehaviorContext,
-} from "../../world/behavior/Behavior.js";
+import type { BehaviorContext } from "../../world/behavior/Behavior.js";
 import type { WorldCommandApi } from "../../world/behavior/CommandQueue.js";
-import type { WorldQueryApi } from "../../world/behavior/WorldQueryApi.js";
-import type {
-  CellPosition,
-  EntityId,
-  EntityInstance,
-} from "../../world/entity/EntityInstance.js";
+import type { EntityId, EntityInstance } from "../../world/entity/EntityInstance.js";
 import {
   MOVEMENT,
   resolveActionMovementCadenceMs,
 } from "../movement/MovementTuning.js";
-import {
-  patchBobbySpeedBoost,
-  readBobbySpeedBoost,
-  type BobbySpeedBoostState,
-} from "../player/BobbyState.js";
+import { patchBobbySpeedBoost, readBobbySpeedBoost } from "./BobbyState.js";
+import { resolveGroundStep, surfaceAt } from "./GroundMovement.js";
 
-const SURFACE_RUN = "surface-run";
+const BOBBY_MOVEMENT = "bobby-movement";
 
-type SurfaceRunState = {
+type BobbyMovementState = {
   direction: Direction;
   slideMs: number;
   delayMs: number;
@@ -35,39 +24,10 @@ type SurfaceRunState = {
   cadenceCarryMs: number;
 };
 
-type Surface =
-  | { kind: "speed"; id: EntityId; direction: Direction }
-  | { kind: "ice"; id: EntityId };
-
-function surfaceAt(query: WorldQueryApi, cell: CellPosition): Surface | null {
-  // 同格有多个接触层时，只由最上面的移动地形启动或接管。
-  for (const presence of [...query.presencesAt(cell)].reverse()) {
-    const entity = query.entity(presence.entityId);
-    if (entity?.type === MapEntityTypeId.SPEED)
-      return { kind: "speed", id: entity.id, direction: entity.direction ?? "right" };
-    if (entity?.type === MapEntityTypeId.ICE)
-      return { kind: "ice", id: entity.id };
-  }
-  return null;
-}
-
-export function startOnSpeed({ self, query, commands }: EntityBehaviorContext): void {
-  const surface = surfaceAt(query, self.presence.cell);
-  if (surface?.kind !== "speed" || surface.id !== self.entity.id) return;
-  const actors = query.presencesAt(self.presence.cell)
-    .filter((presence) => presence.facts.includes("player"))
-    .map((presence) => presence.entityId)
-    .sort((left, right) => left - right);
-  for (const actorId of actors)
-    commands.startAction(createRun(actorId, surface.direction));
-}
-
-export function enterRunSurface({
+export function enterGroundSurface({
   actor, self, direction, movement, query, commands,
 }: BehaviorContext): void {
   if (!direction || !query.entityHasFact(actor.id, "player")) return;
-  // 中点只负责首次交接。连续经过的地形由同一 Action 在格末读取。
-  if (query.hasRunningAction(actor.id, SURFACE_RUN)) return;
   const surface = surfaceAt(query, self.presence.cell);
   if (surface?.id !== self.entity.id) return;
 
@@ -76,17 +36,17 @@ export function enterRunSurface({
   const slideMs = duration || cadence || MOVEMENT.bobby.cellMs;
   // 零时长移动没有可等待的入场 motion，普通滑冰仍需经过首格的滑行间隔。
   const delayMs = surface.kind === "ice" && duration === 0 ? slideMs : 0;
-  commands.startAction(createRun(actor.id, direction, slideMs, delayMs));
+  commands.startAction(createGroundMovement(actor.id, direction, slideMs, delayMs));
 }
 
-function createRun(
+export function createGroundMovement(
   ownerEntityId: EntityId,
   direction: Direction,
   slideMs: number = MOVEMENT.bobby.cellMs,
   delayMs = 0,
 ): RuntimeActionSpec {
   return {
-    kind: SURFACE_RUN,
+    kind: BOBBY_MOVEMENT,
     ownerEntityId,
     blocksInput: true,
     state: {
@@ -96,41 +56,7 @@ function createRun(
       remaining: 0,
       sameDirectionRequested: false,
       cadenceCarryMs: 0,
-    } satisfies SurfaceRunState,
-  };
-}
-
-interface SurfaceStep {
-  direction: Direction;
-  remaining: number;
-  boost: BobbySpeedBoostState | null;
-  iceId?: EntityId;
-}
-
-/** 速度余量决定步速，出发格决定滑行姿势。原版依据见 docs/reference/runtime-animation.md。 */
-function nextStep(
-  surface: Surface | null,
-  direction: Direction,
-  remaining: number,
-  sameDirectionRequested: boolean,
-): SurfaceStep | null {
-  const belt = surface?.kind === "speed";
-  const ice = surface?.kind === "ice";
-  const available = belt || sameDirectionRequested
-    ? MOVEMENT.speed.continuationCells
-    : remaining;
-  if (!available && !ice) return null;
-  const heading = belt ? surface.direction : direction;
-  const nextRemaining = ice && available > 0
-    ? MOVEMENT.speed.continuationCells
-    : Math.max(0, available - 1);
-  return {
-    direction: heading,
-    remaining: nextRemaining,
-    boost: available > 0
-      ? { direction: heading, phase: nextRemaining > 0 ? "full" : "normal" }
-      : null,
-    ...(ice ? { iceId: surface.id } : {}),
+    } satisfies BobbyMovementState,
   };
 }
 
@@ -139,8 +65,13 @@ function clearBoost(owner: Readonly<EntityInstance>, commands: WorldCommandApi):
     commands.setState(owner.id, patchBobbySpeedBoost(owner.state, null));
 }
 
-export const surfaceRunAction: RuntimeActionDefinition = {
-  kind: SURFACE_RUN,
+export const bobbyMovementAction: RuntimeActionDefinition = {
+  kind: BOBBY_MOVEMENT,
+
+  onRepeat(state, incoming) {
+    // 连续过格时只更新实际入格节拍，首格等待、续按与量化余量属于正在进行的过程。
+    if (typeof incoming.slideMs === "number") state.slideMs = incoming.slideMs;
+  },
 
   onIntent({ action, intent, query }) {
     if (
@@ -150,10 +81,11 @@ export const surfaceRunAction: RuntimeActionDefinition = {
     )
       return;
     const owner = query.entity(intent.actorId);
-    if (!owner || !readBobbySpeedBoost(owner.state)) return;
+    const boost = readBobbySpeedBoost(owner?.state);
+    if (!owner || !boost) return;
     // 板上的输入不提前计入离板后的续按窗口。
     if (
-      intent.direction === action.state.direction &&
+      intent.direction === boost.direction &&
       surfaceAt(query, owner.anchor)?.kind !== "speed"
     )
       action.state.sameDirectionRequested = true;
@@ -165,14 +97,14 @@ export const surfaceRunAction: RuntimeActionDefinition = {
     const owner = query.entity(action.ownerEntityId);
     if (!owner) return "complete";
     if (query.motionForEntity(owner.id)?.status === "running") return "running";
-    const state = action.state as SurfaceRunState;
+    const state = action.state as BobbyMovementState;
     if (state.delayMs > 0) {
       state.delayMs -= time.stepMs;
       if (state.delayMs > time.stepMs / 2) return "running";
       state.delayMs = 0;
     }
 
-    const step = nextStep(
+    const step = resolveGroundStep(
       surfaceAt(query, owner.anchor),
       state.direction,
       state.remaining,
@@ -212,12 +144,8 @@ export const surfaceRunAction: RuntimeActionDefinition = {
   onIntentResult({ action, result, query, commands }) {
     const ownerId = action.ownerEntityId;
     if (ownerId === undefined) return;
-    if (result.moved) {
-      const duration = query.motionForEntity(ownerId)?.durationMs;
-      action.state.slideMs = duration || MOVEMENT.bobby.cellMs;
-      return;
-    }
-    if (readBobbySpeedBoost(query.entity(ownerId)?.state))
+    if (result.moved) return;
+    if (result.blocked && readBobbySpeedBoost(query.entity(ownerId)?.state))
       commands.emit({ type: "speed-impact", entityId: ownerId });
     commands.cancelAction(action.id);
   },

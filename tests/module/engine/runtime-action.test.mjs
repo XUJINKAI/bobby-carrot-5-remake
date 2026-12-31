@@ -146,9 +146,9 @@ test("delayed move action settles its final semantic intent before completing", 
       return id === 7 ? { id: 7 } : undefined;
     },
   };
-  assert.equal(scheduler.hasRunningAction(7, "delayed-move"), true);
-  assert.equal(scheduler.hasRunningAction(8, "delayed-move"), false);
-  assert.equal(scheduler.hasRunningAction(7, "delay"), false);
+  assert.equal(scheduler.runningId(7, "delayed-move"), 1);
+  assert.equal(scheduler.runningId(8, "delayed-move"), undefined);
+  assert.equal(scheduler.runningId(7, "delay"), undefined);
 
   assert.deepEqual(
     scheduler.update({ tick: 0, stepMs: 62.5 }, actionQuery, commands),
@@ -160,7 +160,7 @@ test("delayed move action settles its final semantic intent before completing", 
     actionQuery,
     commands,
   );
-  assert.equal(scheduler.hasRunningAction(7, "delayed-move"), false);
+  assert.equal(scheduler.runningId(7, "delayed-move"), undefined);
   assert.deepEqual(requests, [
     {
       actionId: 1,
@@ -325,7 +325,7 @@ test("cancelling a settling RuntimeAction suppresses remaining result callbacks"
     },
   });
   const scheduler = new RuntimeActionScheduler(registry);
-  const actionId = scheduler.start({ kind: "cancel-settling", ownerEntityId: 7 });
+  const { id: actionId } = scheduler.start({ kind: "cancel-settling", ownerEntityId: 7 });
   const requests = scheduler.update({ tick: 0, stepMs: 50 }, query, commands);
   assert.equal(scheduler.active.length, 1);
 
@@ -427,7 +427,7 @@ test("RuntimeAction cancellation invokes cleanup with an explicit reason", () =>
     },
   });
   const scheduler = new RuntimeActionScheduler(registry);
-  const actionId = scheduler.start({ kind: "cancel-aware", ownerEntityId: 7 });
+  const { id: actionId } = scheduler.start({ kind: "cancel-aware", ownerEntityId: 7 });
 
   assert.equal(
     scheduler.cancel(actionId, {
@@ -439,4 +439,28 @@ test("RuntimeAction cancellation invokes cleanup with an explicit reason", () =>
   );
   assert.deepEqual(observed, [{ actionId, reason: "owner-inactive" }]);
   assert.equal(scheduler.active.length, 0);
+});
+
+test("重复启动跳过待结算实例，普通 Action 仍可独立并存", () => {
+  const registry = createBuiltinRuntimeActionRegistry();
+  registry.register({
+    kind: "finish-move",
+    onRepeat() {
+      assert.fail("结算中的实例不应接收重复启动");
+    },
+    update() {
+      return { status: "complete", intents: [moveIntent()] };
+    },
+  });
+  const scheduler = new RuntimeActionScheduler(registry);
+  const spec = { kind: "finish-move", ownerEntityId: 7 };
+  scheduler.start(spec);
+  const requests = scheduler.update({ tick: 1, stepMs: 10 }, query, commands);
+  assert.deepEqual(scheduler.start(spec), { id: 2, created: true });
+  scheduler.resolveIntentResults(requests, [blockedMoveResult()], query, commands);
+  assert.equal(scheduler.runningId(7, spec.kind), 2);
+  const delay = createDelayRuntimeAction(50, { ownerEntityId: 7 });
+  scheduler.start(delay);
+  scheduler.start(delay);
+  assert.deepEqual(scheduler.active.map((action) => action.id), [2, 3, 4]);
 });

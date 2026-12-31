@@ -505,7 +505,8 @@ function blockedResult(
   return {
     actorId,
     moved: false,
-    blocked: true,
+    // 同一参与者收到多次位移请求时，尚未尝试通行。表现与机关只响应实际受阻。
+    blocked: reason !== "participant-conflict",
     from,
     to,
     direction,

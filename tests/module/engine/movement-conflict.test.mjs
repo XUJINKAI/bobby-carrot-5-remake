@@ -68,6 +68,7 @@ test("同一主体重复请求在触碰前一起拒绝，独立请求仍按原�
   assert.deepEqual(step.moves.map((result) => result.passage.reason), [
     "participant-conflict", "passable", "participant-conflict",
   ]);
+  assert.ok(step.moves.every((result) => !result.blocked));
   assert.deepEqual(step.motions.map((motion) => motion.entityId), [actor.id]);
   assert.equal(world.state.moves, 1);
   assert.equal(world.entity(other.id).anchor.x, 6);

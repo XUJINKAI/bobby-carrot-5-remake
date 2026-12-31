@@ -102,6 +102,8 @@ export type RuntimeActionResult = RuntimeActionStatus | RuntimeActionUpdate;
 
 export interface RuntimeActionDefinition {
   kind: string;
+  /** 声明后，同一 owner 的重复启动由运行中的过程接收。已进入结果结算的实例除外。 */
+  onRepeat?(state: RuntimeActionState, incoming: Readonly<RuntimeActionState>): void;
   update(context: RuntimeActionContext): RuntimeActionResult | void;
   onIntent?(
     context: RuntimeActionIntentContext,

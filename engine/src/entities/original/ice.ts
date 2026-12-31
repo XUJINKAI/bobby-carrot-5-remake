@@ -2,11 +2,11 @@ import { MapEntityTypeId } from "@bobby/model";
 import type { Behavior } from "../../world/behavior/Behavior.js";
 import type { EntityModule, EntityModuleDefinition } from "../EntityModule.js";
 import { staticEntity, tileCell } from "./module.js";
-import { enterRunSurface, surfaceRunAction } from "./surface-run.js";
+import { enterGroundSurface } from "../player/BobbyMovement.js";
 
 const slide: Behavior = {
   id: "ice-slide",
-  onEnter: enterRunSurface,
+  onEnter: enterGroundSurface,
 };
 
 const definition: EntityModuleDefinition = {
@@ -15,13 +15,8 @@ const definition: EntityModuleDefinition = {
   presentation: { name: "Ice" },
 };
 
-const base = staticEntity(
+export const ice: EntityModule = staticEntity(
   definition,
   tileCell(MapEntityTypeId.ICE),
   [{ behavior: slide }],
 );
-
-export const ice: EntityModule = {
-  ...base,
-  runtimeActions: [surfaceRunAction],
-};

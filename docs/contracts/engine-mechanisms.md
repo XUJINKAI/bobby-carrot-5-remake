@@ -210,9 +210,8 @@ World composition 总是从同一份 `EngineEnvironment` 获得 `EntityRegistry`
 
 Entity 级 Fact 查询命中 `EntityFacts(entityId)` 或任一当前 `PresenceFacts(presence)`，并按 Entity ID 去重。这适合关卡计数和候选集合；它不能代替格子级查询。格子查询使用该格的 Presence Fact，不把另一部位的 Fact 扩散到这里。Type Index 与 Fact Index 存 Entity ID，Fact Index 是两种投影的并集；格子查询保留当前 Presence 身份。索引结果按 Entity ID 排序，避免移动重插入改变 Replay 顺序。
 
-`WorldQueryApi` 向 Behavior 提供已提交的 Entity state、Fact、Presence、Motion 和 Action 查询。
-`query.hasRunningAction(actor.id, "surface-run")` 返回该角色是否仍有对应的续行动作。
-Action 发出最后一组意图并进入结果结算阶段后，查询返回 `false`。
+`WorldQueryApi` 向 Behavior 提供已提交的 Entity state、Fact、Presence 和 Motion 查询。
+同一批命令中的 Action 重复启动由 Scheduler 在提交时处理，见[持续过程合同](engine-api.md#entity--behavior--movementplan--worldmotion--runtimeaction)。
 `presencesAt(cell)`、`hasFactAt()` 与 `hasSelectorAt()` 默认读取最高 `contact-cover` 所在平面及其
 上方的接触栈；`allPresencesAt(cell)` 显式返回完整空间栈，供 Mower 移动等对象特例使用。
 Entity selector 与计数查询读取完整对象集合，供 Goal 可用性和剩余目标统计使用。需要解析
@@ -337,7 +336,8 @@ Push 的具体行为要求：
 `MovementPlan` 是 World 规范化并裁决的结果。Actor 计划形成后，Push Pipeline 以纯查询提出附带移动者。
 同一组内每个 Entity 只能参与一次位移，主体、携带的同伴和被推动物都计入，借用运动时间线的来源不计入。
 重复主体先被拒绝，剩余计划中争用同一参与者的请求一起返回 `participant-conflict`。
-这两类请求在通行与 `onTouch` 前退出，不预留目的格。其余计划共同预留目的格后裁决，
+这两类请求在通行与 `onTouch` 前退出，返回 `moved: false, blocked: false`，不触发撞击或预留目的格。
+其余计划共同预留目的格后裁决，
 返回结果与输入逐项对应。携带关系要求载体已有进行中的运动或在同批中先于乘客启动。
 
 Pipeline 在 World 的固定阶段调用。相互冲突的 passage 判断或同一参与者位置提案由 World 按确定性规则处理。

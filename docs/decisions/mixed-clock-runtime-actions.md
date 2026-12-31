@@ -86,7 +86,7 @@ resolver 已经批准后的 transaction commit。
 Speed 与 Ice 共用同一条按角色推进的续行过程。
 
 ```text
-首次进入 Speed / Ice ──中点──▶ surface-run(owner = Bobby)
+首次进入 Speed / Ice ──中点──▶ bobby-movement(owner = Bobby)
                                  │
         ┌── WorldMotion 到达 ──▶ 格末读取地形、方向、加速余量 ──停止──▶ 结束
         │                        │ 续行
@@ -94,8 +94,9 @@ Speed 与 Ice 共用同一条按角色推进的续行过程。
         └─────── 通行成功 ────── World 裁决 MoveIntent ──受阻──▶ 结束
 ```
 
-`onEnter` 通过 `hasRunningAction` 判断当前角色的移动归属。已有续行时由该 Action 在
-WorldMotion 到达后统一决定下一步。Speed 提供方向和加速余量，Ice 保持方向并在加速有效时
+Speed 与 Ice 在中点提出地面续行请求。Bobby 注册 `bobby-movement`，重复接触通过
+`onRepeat` 更新入格节拍，保留同一次续行的加速余量、续按记录和量化误差。
+WorldMotion 到达后由 `resolveGroundStep` 计算下一步。Speed 提供方向和加速余量，Ice 保持方向并在加速有效时
 补满余量。普通滑冰继承入场速度。每步的 `mechanism` 描述出发格的动作，角色的
 `speedBoost` 独立决定加速表现。规则依据见[原版运行时动画](../reference/runtime-animation.md)。
 

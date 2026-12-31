@@ -38,16 +38,16 @@ export class RuntimeActionScheduler {
   }
 
   /** 已发出最后一批意图、仅等待结果的 Action 不会继续驱动 owner。 */
-  hasRunningAction(ownerEntityId: EntityId, kind: string): boolean {
+  runningId(ownerEntityId: EntityId, kind: string): RuntimeActionId | undefined {
     for (const action of this.actions.values()) {
       if (
         action.ownerEntityId === ownerEntityId &&
         action.kind === kind &&
         !this.settling.has(action.id)
       )
-        return true;
+        return action.id;
     }
-    return false;
+    return undefined;
   }
 
   /** owner-scoped lock 只阻塞对应 actor；无 owner 或 focus 仍是 world-level lock。 */
@@ -67,8 +67,16 @@ export class RuntimeActionScheduler {
     return [];
   }
 
-  start(spec: RuntimeActionSpec): RuntimeActionId {
-    this.registry.require(spec.kind);
+  start(spec: RuntimeActionSpec): { id: RuntimeActionId; created: boolean } {
+    const definition = this.registry.require(spec.kind);
+    const state = structuredClone(spec.state ?? {});
+    if (definition.onRepeat && spec.ownerEntityId !== undefined) {
+      const id = this.runningId(spec.ownerEntityId, spec.kind);
+      if (id !== undefined) {
+        definition.onRepeat(this.actions.get(id)!.state, state);
+        return { id, created: false };
+      }
+    }
     const id = this.nextIdValue;
     this.nextIdValue += 1;
     this.actions.set(id, {
@@ -79,9 +87,9 @@ export class RuntimeActionScheduler {
         : {}),
       ...(spec.blocksInput !== undefined ? { blocksInput: spec.blocksInput } : {}),
       ...(spec.focus ? { focus: structuredClone(spec.focus) } : {}),
-      state: structuredClone(spec.state ?? {}),
+      state,
     });
-    return id;
+    return { id, created: true };
   }
 
   cancel(
