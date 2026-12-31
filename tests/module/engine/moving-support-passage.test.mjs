@@ -203,8 +203,23 @@ test("Wind 推动的同向 Cloud 在前方 Cloud 停下后保持分格", () => {
   assert.deepEqual(world.entity(clouds[1].id).anchor, { x: 3, y: 0 });
 });
 
-for (const parking of [false, true]) {
-  const stop = parking ? "同色停靠点" : "地图边界";
+for (const { stop, endY, obstacles, reverseOrder } of [
+  { stop: "地图边界", endY: 11, obstacles: [] },
+  {
+    stop: "同色停靠点",
+    endY: 8,
+    obstacles: [{ type: "cloud-parking", x: 0, y: 8, color: "purple" }],
+    reverseOrder: true,
+  },
+  {
+    stop: "逆风区前一格",
+    endY: 7,
+    obstacles: [
+      { type: "windmill", x: 0, y: 11, direction: "up" },
+      { type: "wind-switch", x: 0, y: 11, direction: "up", active: true },
+    ],
+  },
+]) {
   test(`双云离开风区后持续跟随，前云到达${stop}时相邻停下`, () => {
     for (const hz of [30, 60, 120]) {
       const clouds = [
@@ -221,13 +236,12 @@ for (const parking of [false, true]) {
           })),
           { type: "windmill", x: 0, y: 0, direction: "down" },
           { type: "wind-switch", x: 0, y: 0, direction: "down", active: true },
-          ...(parking ? [{ type: "cloud-parking", x: 0, y: 8, color: "purple" }] : []),
-          ...(parking ? clouds.reverse() : clouds),
+          ...obstacles,
+          ...(reverseOrder ? clouds.reverse() : clouds),
         ],
       });
       const [rear, front] = [...world.query.entitiesWithFact("moving-platform")]
         .sort((left, right) => left.anchor.y - right.anchor.y);
-      const endY = parking ? 8 : 11;
       const visited = [];
       for (let tick = 1; tick <= 5 * hz; tick += 1) {
         const result = world.update({ tick, stepMs: 1000 / hz });

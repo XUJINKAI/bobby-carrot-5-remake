@@ -3,7 +3,7 @@
   "meta": {
     "game": "https://github.com/XUJINKAI/bobby-carrot-5-remake",
     "name": "40-9",
-    "note": "铲雪与续步。先 ← 加速滑向雪堆，观察缺铲时的停点。重开后 → 取铲，再分别试 ← ← 原路对照、↑ 步行遇雪、↓ 滑冰遇雪、→ 加速滑冰遇雪。比较铲雪后是否自动前进以及遇到第二堆雪的反应。"
+    "note": "铲雪与续步。← 空手遇雪，→ 取铲后分别试 ← ← 原路返回、↑ 步行、↓ 滑冰、→ 加速滑冰。另试 ↑ ← 取风筝起飞，或 → ← ↑ ← 带铲起飞。比较降落遇雪时的震动、提示和清雪后的第一步。"
   },
   "rules": {
     "win": {
@@ -912,46 +912,70 @@
       "variant": "small-star"
     },
     {
-      "type": "starfield",
+      "type": "snow-cloud",
       "x": 2,
       "y": 7,
-      "variant": "empty"
+      "variant": "ts-8-13"
     },
     {
-      "type": "starfield",
+      "type": "snow",
+      "x": 2,
+      "y": 7,
+      "stackOrder": 1
+    },
+    {
+      "type": "grass",
       "x": 3,
       "y": 7,
-      "variant": "empty"
+      "variant": "ts-6-15"
     },
     {
-      "type": "starfield",
+      "type": "landing",
+      "x": 3,
+      "y": 7,
+      "stackOrder": 1
+    },
+    {
+      "type": "water",
       "x": 4,
       "y": 7,
-      "variant": "empty"
+      "variant": "still"
     },
     {
-      "type": "starfield",
+      "type": "water",
       "x": 5,
       "y": 7,
-      "variant": "empty"
+      "variant": "still"
     },
     {
-      "type": "starfield",
+      "type": "water",
       "x": 6,
       "y": 7,
-      "variant": "empty"
+      "variant": "still"
     },
     {
-      "type": "starfield",
+      "type": "grass",
       "x": 7,
       "y": 7,
-      "variant": "empty"
+      "variant": "ts-6-15"
     },
     {
-      "type": "starfield",
+      "type": "whirlwind",
+      "x": 7,
+      "y": 7,
+      "stackOrder": 1
+    },
+    {
+      "type": "grass",
       "x": 8,
       "y": 7,
-      "variant": "empty"
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "kite",
+      "x": 8,
+      "y": 7,
+      "stackOrder": 1
     },
     {
       "type": "snow-cloud",

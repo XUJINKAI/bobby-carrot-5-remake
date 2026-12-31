@@ -202,6 +202,54 @@ for (const hz of [30, 60, 120]) {
     assert.equal(result.x, 5);
   });
 
+  // 记录重制版当前的撞击反馈，原版对照按 40-9 的路线分别观察。
+  for (const { name, first, impact } of [
+    {
+      name: "普通滑冰",
+      first: { type: Type.ICE, x: 1, y: 0 },
+      impact: [],
+    },
+    {
+      name: "加速滑冰",
+      first: speed,
+      impact: ["speed-impact"],
+    },
+  ]) {
+    test(`${name}遇雪时原地清雪，按普通步速重试一次（${hz}Hz）`, () => {
+      const result = trace(hz, [
+        first,
+        { type: Type.ICE, x: 2, y: 0 },
+        { type: Type.ICE, x: 3, y: 0 },
+        { type: Type.SNOW, x: 4, y: 0 },
+        { type: Type.SNOW, x: 5, y: 0 },
+      ], { shovel: true });
+      assert.deepEqual(result.attempts, [[2, true], [3, true], [4, false], [4, true]]);
+      assert.deepEqual(result.events, ["shovel-started", ...impact, "shovel"]);
+      assert.deepEqual(result.motions.at(-1), [3, 4, undefined, 266]);
+      assert.equal(result.x, 4);
+    });
+  }
+
+  test(`降落续步遇雪时按持铲状态决定是否清雪重试（${hz}Hz）`, () => {
+    const objects = [
+      { type: Type.WHIRLWIND, x: 1, y: 0 },
+      { type: Type.LANDING, x: 3, y: 0 },
+      { type: Type.SNOW, x: 4, y: 0 },
+    ];
+    const empty = trace(hz, objects, { kite: true });
+    assert.deepEqual(empty.events.slice(-3), ["kite-landed", "missing-item", "forced-movement-impact"]);
+    assert.deepEqual(empty.attempts, [[2, true], [3, true], [4, false]]);
+    assert.equal(empty.x, 3);
+
+    const equipped = trace(hz, objects, { kite: true, shovel: true });
+    assert.deepEqual(equipped.events.slice(-4), [
+      "kite-landed", "shovel-started", "forced-movement-impact", "shovel",
+    ]);
+    assert.deepEqual(equipped.attempts, [...empty.attempts, [4, true]]);
+    assert.deepEqual(equipped.motions.at(-1), [3, 4, undefined, 266]);
+    assert.equal(equipped.x, 4);
+  });
+
   test(`Portal 出口遇雪只启动一次铲雪并重试一次（${hz}Hz）`, () => {
     const result = trace(hz, [
       portal(1), portal(4), { type: Type.SNOW, x: 5, y: 0 },

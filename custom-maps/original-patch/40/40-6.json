@@ -3,7 +3,7 @@
   "meta": {
     "game": "https://github.com/XUJINKAI/bobby-carrot-5-remake",
     "name": "40-6",
-    "note": "双云与交叉风。→ 开右风后等两排云停稳，比较同色停靠和岸边阻挡。重开后先 ↑ 开上风，再 ↓ → 开右风，观察下排双云能否依次拐弯。上排停稳后向右两格，再向上三格，踩紫云到出口。"
+    "note": "双云与风向。↓ 开下风，或 ↑ ↓ ↓ 先开逆风。← 开左风，或 ↑ ↓ ← 先开上风试转向。各路线等镜头回来后再按 ← 去左下方看停点。→ 开右风，等上排云停稳后 → → ↑ ↑ ↑ 到出口。"
   },
   "rules": {
     "win": {
@@ -11,7 +11,7 @@
     }
   },
   "width": 20,
-  "height": 16,
+  "height": 20,
   "entities": [
     {
       "type": "starfield",
@@ -32,10 +32,17 @@
       "variant": "empty"
     },
     {
-      "type": "starfield",
+      "type": "grass",
       "x": 3,
       "y": 0,
-      "variant": "small-star"
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "windmill",
+      "x": 3,
+      "y": 0,
+      "direction": "down",
+      "stackOrder": 1
     },
     {
       "type": "starfield",
@@ -155,7 +162,14 @@
       "type": "starfield",
       "x": 3,
       "y": 1,
-      "variant": "empty"
+      "variant": "small-star"
+    },
+    {
+      "type": "cloud",
+      "x": 3,
+      "y": 1,
+      "color": "green",
+      "stackOrder": 1
     },
     {
       "type": "starfield",
@@ -275,7 +289,14 @@
       "type": "starfield",
       "x": 3,
       "y": 2,
-      "variant": "empty"
+      "variant": "small-star"
+    },
+    {
+      "type": "cloud",
+      "x": 3,
+      "y": 2,
+      "color": "purple",
+      "stackOrder": 1
     },
     {
       "type": "starfield",
@@ -395,7 +416,7 @@
       "type": "starfield",
       "x": 3,
       "y": 3,
-      "variant": "empty"
+      "variant": "small-star"
     },
     {
       "type": "starfield",
@@ -515,7 +536,7 @@
       "type": "starfield",
       "x": 3,
       "y": 4,
-      "variant": "empty"
+      "variant": "small-star"
     },
     {
       "type": "starfield",
@@ -635,7 +656,7 @@
       "type": "starfield",
       "x": 3,
       "y": 5,
-      "variant": "empty"
+      "variant": "small-star"
     },
     {
       "type": "starfield",
@@ -754,7 +775,7 @@
       "type": "starfield",
       "x": 3,
       "y": 6,
-      "variant": "empty"
+      "variant": "small-star"
     },
     {
       "type": "grass",
@@ -908,7 +929,7 @@
       "type": "starfield",
       "x": 3,
       "y": 7,
-      "variant": "empty"
+      "variant": "small-star"
     },
     {
       "type": "starfield",
@@ -962,14 +983,7 @@
       "type": "starfield",
       "x": 12,
       "y": 7,
-      "variant": "small-star"
-    },
-    {
-      "type": "cloud-parking",
-      "x": 12,
-      "y": 7,
-      "color": "red",
-      "stackOrder": 1
+      "variant": "empty"
     },
     {
       "type": "starfield",
@@ -1035,31 +1049,30 @@
       "type": "starfield",
       "x": 3,
       "y": 8,
-      "variant": "empty"
+      "variant": "small-star"
     },
     {
-      "type": "starfield",
+      "type": "speed",
       "x": 4,
       "y": 8,
-      "variant": "empty"
+      "direction": "down"
     },
     {
-      "type": "starfield",
+      "type": "ice",
       "x": 5,
-      "y": 8,
-      "variant": "empty"
+      "y": 8
     },
     {
-      "type": "starfield",
+      "type": "speed",
       "x": 6,
       "y": 8,
-      "variant": "empty"
+      "direction": "left"
     },
     {
-      "type": "starfield",
+      "type": "wind-switch",
       "x": 7,
       "y": 8,
-      "variant": "empty"
+      "direction": "left"
     },
     {
       "type": "start",
@@ -1094,7 +1107,7 @@
       "type": "starfield",
       "x": 12,
       "y": 8,
-      "variant": "small-star"
+      "variant": "large-star"
     },
     {
       "type": "starfield",
@@ -1160,37 +1173,35 @@
       "type": "starfield",
       "x": 3,
       "y": 9,
-      "variant": "empty"
+      "variant": "small-star"
     },
     {
-      "type": "starfield",
+      "type": "speed",
       "x": 4,
       "y": 9,
-      "variant": "empty"
+      "direction": "down"
     },
     {
-      "type": "starfield",
+      "type": "ice",
       "x": 5,
-      "y": 9,
-      "variant": "large-star"
+      "y": 9
     },
     {
-      "type": "starfield",
+      "type": "ice",
       "x": 6,
-      "y": 9,
-      "variant": "empty"
+      "y": 9
     },
     {
-      "type": "starfield",
+      "type": "speed",
       "x": 7,
       "y": 9,
-      "variant": "empty"
+      "direction": "left"
     },
     {
-      "type": "starfield",
+      "type": "wind-switch",
       "x": 8,
       "y": 9,
-      "variant": "empty"
+      "direction": "down"
     },
     {
       "type": "starfield",
@@ -1214,7 +1225,7 @@
       "type": "starfield",
       "x": 12,
       "y": 9,
-      "variant": "small-star"
+      "variant": "empty"
     },
     {
       "type": "starfield",
@@ -1280,7 +1291,7 @@
       "type": "starfield",
       "x": 3,
       "y": 10,
-      "variant": "empty"
+      "variant": "small-star"
     },
     {
       "type": "grass",
@@ -1289,560 +1300,560 @@
       "variant": "ts-6-15"
     },
     {
-      "type": "windmill",
-      "x": 4,
-      "y": 10,
-      "direction": "right",
-      "stackOrder": 1
-    },
-    {
       "type": "starfield",
       "x": 5,
       "y": 10,
-      "variant": "small-star"
-    },
-    {
-      "type": "cloud",
-      "x": 5,
-      "y": 10,
-      "color": "green",
-      "stackOrder": 1
+      "variant": "empty"
     },
     {
       "type": "starfield",
       "x": 6,
       "y": 10,
-      "variant": "small-star"
-    },
-    {
-      "type": "cloud",
-      "x": 6,
-      "y": 10,
-      "color": "red",
-      "stackOrder": 1
+      "variant": "empty"
     },
     {
       "type": "starfield",
       "x": 7,
       "y": 10,
-      "variant": "small-star"
+      "variant": "empty"
     },
     {
       "type": "starfield",
       "x": 8,
       "y": 10,
-      "variant": "small-star"
+      "variant": "empty"
     },
     {
       "type": "starfield",
       "x": 9,
       "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 10,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 10,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 10,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 11,
       "variant": "small-star"
     },
     {
       "type": "cloud-parking",
+      "x": 3,
+      "y": 11,
+      "color": "red",
+      "stackOrder": 1
+    },
+    {
+      "type": "grass",
+      "x": 4,
+      "y": 11,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
       "x": 9,
-      "y": 10,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 11,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 11,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 11,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 12,
+      "variant": "small-star"
+    },
+    {
+      "type": "grass",
+      "x": 4,
+      "y": 12,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 9,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 12,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 13,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 13,
+      "variant": "small-star"
+    },
+    {
+      "type": "grass",
+      "x": 4,
+      "y": 13,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 9,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 13,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 14,
+      "variant": "empty"
+    },
+    {
+      "type": "stump",
+      "x": 2,
+      "y": 14
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 14,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 14,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 14,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 14,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 14,
+      "variant": "small-star"
+    },
+    {
+      "type": "cloud-parking",
+      "x": 7,
+      "y": 14,
       "color": "purple",
       "stackOrder": 1
     },
     {
       "type": "starfield",
-      "x": 10,
-      "y": 10,
-      "variant": "small-star"
-    },
-    {
-      "type": "starfield",
-      "x": 11,
-      "y": 10,
-      "variant": "small-star"
-    },
-    {
-      "type": "starfield",
-      "x": 12,
-      "y": 10,
-      "variant": "small-star"
-    },
-    {
-      "type": "starfield",
-      "x": 13,
-      "y": 10,
-      "variant": "small-star"
-    },
-    {
-      "type": "stump",
-      "x": 14,
-      "y": 10
-    },
-    {
-      "type": "starfield",
-      "x": 15,
-      "y": 10,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 16,
-      "y": 10,
-      "variant": "small-star"
-    },
-    {
-      "type": "starfield",
-      "x": 17,
-      "y": 10,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 18,
-      "y": 10,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 19,
-      "y": 10,
-      "variant": "small-star"
-    },
-    {
-      "type": "starfield",
-      "x": 0,
-      "y": 11,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 1,
-      "y": 11,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 2,
-      "y": 11,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 3,
-      "y": 11,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 4,
-      "y": 11,
-      "variant": "small-star"
-    },
-    {
-      "type": "starfield",
-      "x": 5,
-      "y": 11,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 6,
-      "y": 11,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 7,
-      "y": 11,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
       "x": 8,
-      "y": 11,
-      "variant": "empty"
+      "y": 14,
+      "variant": "small-star"
     },
     {
       "type": "starfield",
       "x": 9,
-      "y": 11,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 10,
-      "y": 11,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 11,
-      "y": 11,
+      "y": 14,
       "variant": "small-star"
     },
     {
-      "type": "grass",
-      "x": 12,
-      "y": 11,
-      "variant": "ts-6-15"
-    },
-    {
-      "type": "windmill",
-      "x": 12,
-      "y": 11,
-      "direction": "up",
+      "type": "cloud",
+      "x": 9,
+      "y": 14,
+      "color": "red",
       "stackOrder": 1
     },
     {
       "type": "starfield",
-      "x": 13,
-      "y": 11,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 14,
-      "y": 11,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 15,
-      "y": 11,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 16,
-      "y": 11,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 17,
-      "y": 11,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 18,
-      "y": 11,
-      "variant": "small-star"
-    },
-    {
-      "type": "starfield",
-      "x": 19,
-      "y": 11,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 0,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 1,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 2,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 3,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 4,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 5,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 6,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 7,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 8,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 9,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
       "x": 10,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 11,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 12,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 13,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 14,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 15,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 16,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 17,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 18,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 19,
-      "y": 12,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 0,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 1,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 2,
-      "y": 13,
-      "variant": "small-star"
-    },
-    {
-      "type": "starfield",
-      "x": 3,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 4,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 5,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 6,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 7,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 8,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 9,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 10,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 11,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 12,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 13,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 14,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 15,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 16,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 17,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 18,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 19,
-      "y": 13,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 0,
-      "y": 14,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 1,
-      "y": 14,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 2,
       "y": 14,
       "variant": "small-star"
     },
     {
-      "type": "starfield",
-      "x": 3,
-      "y": 14,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 4,
-      "y": 14,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 5,
-      "y": 14,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 6,
-      "y": 14,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 7,
-      "y": 14,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 8,
-      "y": 14,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
-      "x": 9,
-      "y": 14,
-      "variant": "empty"
-    },
-    {
-      "type": "starfield",
+      "type": "cloud",
       "x": 10,
       "y": 14,
-      "variant": "empty"
+      "color": "green",
+      "stackOrder": 1
     },
     {
-      "type": "starfield",
+      "type": "grass",
       "x": 11,
       "y": 14,
-      "variant": "empty"
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "windmill",
+      "x": 11,
+      "y": 14,
+      "direction": "left",
+      "stackOrder": 1
     },
     {
       "type": "starfield",
@@ -1914,7 +1925,7 @@
       "type": "starfield",
       "x": 3,
       "y": 15,
-      "variant": "empty"
+      "variant": "small-star"
     },
     {
       "type": "starfield",
@@ -2010,6 +2021,500 @@
       "type": "starfield",
       "x": 19,
       "y": 15,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 16,
+      "variant": "small-star"
+    },
+    {
+      "type": "cloud-parking",
+      "x": 3,
+      "y": 16,
+      "color": "purple",
+      "stackOrder": 1
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 9,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 16,
+      "variant": "large-star"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 16,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 17,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "grass",
+      "x": 3,
+      "y": 17,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "windmill",
+      "x": 3,
+      "y": 17,
+      "direction": "up",
+      "stackOrder": 1
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 9,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 17,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 17,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 17,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 18,
+      "variant": "large-star"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 18,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 18,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 9,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 18,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 0,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 2,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 4,
+      "y": 19,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 5,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 6,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 7,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 8,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 9,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 10,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 11,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 12,
+      "y": 19,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 13,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 14,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 15,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 16,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 17,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 18,
+      "y": 19,
+      "variant": "empty"
+    },
+    {
+      "type": "starfield",
+      "x": 19,
+      "y": 19,
       "variant": "empty"
     }
   ]

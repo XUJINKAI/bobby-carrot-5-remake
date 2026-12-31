@@ -3,7 +3,7 @@
   "meta": {
     "game": "https://github.com/XUJINKAI/bobby-carrot-5-remake",
     "name": "40-8",
-    "note": "割草机与停车。→ → 取油后加速滑冰上车。上车后 → 加速破石、割草、停车，↓ 从上方驶入另一处车位，连续 ↑ 四次常速割草后碰碎石。比较破石条件、停车时人车位置和下车方向。"
+    "note": "割草机。→ → 上车后，→ 加速破石割草，↓ 纵向停车，连续 ↑ 四次常速碰碎石。另试 ↑ ↓ 取铲返回，再 → → ↑ 驾车到岔口，分别按 ← 碰雪和 → 碰水上浮板。步行对照从起点 ↑ 后向右走。"
   },
   "rules": {
     "win": {
@@ -896,28 +896,33 @@
       "variant": "empty"
     },
     {
-      "type": "starfield",
+      "type": "shovel-pickup",
       "x": 4,
-      "y": 7,
-      "variant": "small-star"
+      "y": 7
     },
     {
-      "type": "starfield",
+      "type": "grass",
       "x": 5,
       "y": 7,
-      "variant": "empty"
+      "variant": "ts-6-15"
     },
     {
-      "type": "starfield",
+      "type": "grass",
       "x": 6,
       "y": 7,
-      "variant": "empty"
+      "variant": "ts-6-15"
     },
     {
-      "type": "starfield",
+      "type": "snow-cloud",
       "x": 7,
       "y": 7,
-      "variant": "empty"
+      "variant": "ts-8-13"
+    },
+    {
+      "type": "snow",
+      "x": 7,
+      "y": 7,
+      "stackOrder": 1
     },
     {
       "type": "grass",
@@ -926,16 +931,22 @@
       "variant": "ts-6-15"
     },
     {
-      "type": "starfield",
+      "type": "water",
       "x": 9,
       "y": 7,
-      "variant": "empty"
+      "variant": "still"
     },
     {
-      "type": "starfield",
+      "type": "plank",
+      "x": 9,
+      "y": 7,
+      "stackOrder": 1
+    },
+    {
+      "type": "grass",
       "x": 10,
       "y": 7,
-      "variant": "empty"
+      "variant": "ts-6-15"
     },
     {
       "type": "starfield",

@@ -3,7 +3,7 @@
   "meta": {
     "game": "https://github.com/XUJINKAI/bobby-carrot-5-remake",
     "name": "40-7",
-    "note": "浮板与荷叶。→ ↑ 从浮板逆向登上瀑布底端的荷叶，观察回漂、转弯和靠岸。← ↑ 改为普通水流，观察转向被树桩挡住时的漂向。↑ 直接登静水荷叶，观察与前叶相遇时的间距。"
+    "note": "浮板与荷叶。→ ↑ 从浮板登瀑布荷叶，看回漂和转弯。← ↑ 对照普通水流和转向受阻。↑ 登静水荷叶碰前叶。↓ ↓ 先登瀑布荷叶，再跳到前方的静水荷叶，观察后叶追赶、间距和停靠。"
   },
   "rules": {
     "win": {
@@ -1169,10 +1169,16 @@
       "variant": "still"
     },
     {
-      "type": "starfield",
+      "type": "waterfall",
       "x": 10,
       "y": 8,
-      "variant": "empty"
+      "variant": "bottom"
+    },
+    {
+      "type": "leaf",
+      "x": 10,
+      "y": 8,
+      "stackOrder": 1
     },
     {
       "type": "water",
@@ -1301,10 +1307,16 @@
       "variant": "still"
     },
     {
-      "type": "starfield",
+      "type": "water",
       "x": 10,
       "y": 9,
-      "variant": "empty"
+      "variant": "still"
+    },
+    {
+      "type": "leaf",
+      "x": 10,
+      "y": 9,
+      "stackOrder": 1
     },
     {
       "type": "water",
@@ -1433,10 +1445,10 @@
       "variant": "still"
     },
     {
-      "type": "starfield",
+      "type": "water",
       "x": 10,
       "y": 10,
-      "variant": "empty"
+      "variant": "still"
     },
     {
       "type": "water",
@@ -1565,10 +1577,10 @@
       "variant": "still"
     },
     {
-      "type": "starfield",
+      "type": "water",
       "x": 10,
       "y": 11,
-      "variant": "empty"
+      "variant": "still"
     },
     {
       "type": "water",
@@ -1696,10 +1708,10 @@
       "direction": "left"
     },
     {
-      "type": "starfield",
+      "type": "water",
       "x": 10,
       "y": 12,
-      "variant": "empty"
+      "variant": "still"
     },
     {
       "type": "tide",
@@ -1828,10 +1840,10 @@
       "variant": "still"
     },
     {
-      "type": "starfield",
+      "type": "water",
       "x": 10,
       "y": 13,
-      "variant": "empty"
+      "variant": "still"
     },
     {
       "type": "starfield",
@@ -1960,10 +1972,10 @@
       "variant": "still"
     },
     {
-      "type": "starfield",
+      "type": "water",
       "x": 10,
       "y": 14,
-      "variant": "empty"
+      "variant": "still"
     },
     {
       "type": "starfield",
@@ -2092,10 +2104,10 @@
       "variant": "ts-6-15"
     },
     {
-      "type": "starfield",
+      "type": "water",
       "x": 10,
       "y": 15,
-      "variant": "empty"
+      "variant": "still"
     },
     {
       "type": "starfield",
@@ -2224,10 +2236,10 @@
       "variant": "empty"
     },
     {
-      "type": "starfield",
+      "type": "water",
       "x": 10,
       "y": 16,
-      "variant": "empty"
+      "variant": "still"
     },
     {
       "type": "starfield",
@@ -2356,10 +2368,10 @@
       "variant": "empty"
     },
     {
-      "type": "starfield",
+      "type": "grass",
       "x": 10,
       "y": 17,
-      "variant": "empty"
+      "variant": "ts-6-15"
     },
     {
       "type": "starfield",

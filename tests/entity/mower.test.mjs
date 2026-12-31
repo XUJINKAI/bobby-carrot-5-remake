@@ -49,6 +49,40 @@ test("Mower 缺少 Gas 时报告完整 missing-item 事件", () => {
   );
 });
 
+test("持铲驾驶割草机遇雪和水上浮板时，人车一起停在原格", () => {
+  const world = new World({
+    schemaVersion: 1,
+    width: 5,
+    height: 2,
+    entities: [
+      ...[0, 1, 3, 4].map((x) => ({ type: "grass", variant: "ts-10-1", x, y: 0 })),
+      { type: "bobby", x: 0, y: 0 },
+      { type: "gas", x: 1, y: 0 },
+      { type: "shovel-pickup", x: 2, y: 0 },
+      { type: "mower", x: 3, y: 0 },
+      { type: "snow", x: 4, y: 0 },
+      { type: "water", x: 3, y: 1 },
+      { type: "plank", x: 3, y: 1, stackOrder: 1 },
+    ],
+  }, { motionDurationMs: 100 });
+  const actor = world.query.entitiesWithFact("player")[0];
+  const mower = world.query.entitiesMatching({ kind: "type", value: "mower" })[0];
+  for (let tick = 1; tick <= 3; tick++) {
+    assert.equal(move(world, actor.id, "right").moves[0].moved, true);
+    world.update({ tick, stepMs: 100 });
+  }
+  assert.equal(world.entity(actor.id).state.shovel, true);
+  for (const direction of ["right", "down"]) {
+    const result = move(world, actor.id, direction);
+    assert.equal(result.moves[0].moved, false);
+    assert.deepEqual(result.events, []);
+    assert.equal(world.isInputBlockedFor(actor.id), false);
+    assert.equal(world.entity(actor.id).state.mountId, mower.id);
+    assert.deepEqual(world.entity(actor.id).anchor, { x: 3, y: 0 });
+    assert.deepEqual(world.entity(mower.id).anchor, { x: 3, y: 0 });
+  }
+});
+
 test("Mower mounts on arrival, cuts on arrival, and parks with Bobby to the right", () => {
   const world = new World(
     {
