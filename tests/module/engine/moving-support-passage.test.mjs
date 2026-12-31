@@ -172,6 +172,55 @@ test("Wind 推动的同向 Cloud 在前方 Cloud 停下后保持分格", () => {
   assert.deepEqual(world.entity(clouds[1].id).anchor, { x: 3, y: 0 });
 });
 
+for (const parking of [false, true]) {
+  const stop = parking ? "同色停靠点" : "地图边界";
+  test(`双云离开风区后持续跟随，前云到达${stop}时相邻停下`, () => {
+    for (const hz of [30, 60, 120]) {
+      const clouds = [
+        { type: "cloud", x: 0, y: 1, color: "green", stackOrder: 1 },
+        { type: "cloud", x: 0, y: 2, color: "purple", stackOrder: 1 },
+      ];
+      const world = new World({
+        schemaVersion: 1,
+        width: 1,
+        height: 12,
+        entities: [
+          ...Array.from({ length: 12 }, (_, y) => ({
+            type: "starfield", x: 0, y, variant: "large-star",
+          })),
+          { type: "windmill", x: 0, y: 0, direction: "down" },
+          { type: "wind-switch", x: 0, y: 0, direction: "down", active: true },
+          ...(parking ? [{ type: "cloud-parking", x: 0, y: 8, color: "purple" }] : []),
+          ...(parking ? clouds.reverse() : clouds),
+        ],
+      });
+      const [rear, front] = [...world.query.entitiesWithFact("moving-platform")]
+        .sort((left, right) => left.anchor.y - right.anchor.y);
+      const endY = parking ? 8 : 11;
+      const visited = [];
+      for (let tick = 1; tick <= 5 * hz; tick += 1) {
+        const result = world.update({ tick, stepMs: 1000 / hz });
+        for (const motion of result.motions) {
+          if (motion.entityId === rear.id) visited.push(motion.to.y);
+        }
+        const leading = world.entity(front.id);
+        const following = world.entity(rear.id);
+        assert.ok(leading.anchor.y > following.anchor.y);
+        const frontY = world.movement.motions.poseFor(front.id, leading.anchor).y;
+        const rearY = world.movement.motions.poseFor(rear.id, following.anchor).y;
+        assert.ok(Math.abs(frontY - rearY - 1) < 1e-9);
+        if (following.anchor.y > 3 && following.anchor.y < endY - 1)
+          assert.equal(following.state.moving, true, `${hz}Hz 第 ${tick} 拍`);
+      }
+      assert.deepEqual(visited, Array.from({ length: endY - 2 }, (_, i) => i + 2));
+      assert.equal(world.entity(front.id).anchor.y, endY);
+      assert.equal(world.entity(rear.id).anchor.y, endY - 1);
+      assert.equal(world.entity(front.id).state.moving, false);
+      assert.equal(world.entity(rear.id).state.moving, false);
+    }
+  });
+}
+
 test("Cloud 可经过天空中的 Carrot，并在转向受阻后沿原方向续行", () => {
   const entities = [];
   for (let y = 0; y < 4; y += 1) {

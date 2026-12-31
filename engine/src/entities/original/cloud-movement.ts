@@ -11,9 +11,9 @@ import {
   type ActionMovementCadence,
 } from "../movement/MovementCadence.js";
 import {
-  addDirection,
-  movingSupportOccupiedAt,
   oppositeDirection,
+  selectPlatformRoute,
+  type PlatformRouteResult,
 } from "./moving-platform-collision.js";
 
 export interface CloudRoute {
@@ -25,31 +25,29 @@ export interface CloudRoute {
 export function nextCloudRoute(
   query: WorldQueryApi,
   entity: Readonly<EntityInstance>,
-): CloudRoute | null {
+): PlatformRouteResult<CloudRoute> {
   const currentDirection = directionState(entity.direction) ?? "right";
   const windDirections = activeWindDirectionsAt(
     query,
     entity.anchor,
     entity.state?.moving === true ? currentDirection : null,
   );
-  const candidates = [
-    ...windDirections,
-    ...(entity.state?.moving === true ? [currentDirection] : []),
-  ];
-  const direction = candidates.find((candidate) =>
-    canEnterCloudDomain(
-      query,
-      entity,
-      addDirection(entity.anchor, candidate),
-      candidate,
-    )
+  const candidates = windDirections.map((direction) => ({ direction, fromWind: true }));
+  if (entity.state?.moving === true)
+    candidates.push({ direction: currentDirection, fromWind: false });
+  const route = selectPlatformRoute(
+    query,
+    entity,
+    candidates,
+    "sky",
+    (target, direction) => !windAppliesAt(query, target, oppositeDirection(direction)),
   );
-  if (!direction) return null;
+  if (!route || route === "waiting") return route;
+  const { direction } = route;
   return {
     direction,
     movement: CLOUD_MOVEMENT,
-    windFocusHandoff:
-      windDirections.includes(direction) && windFocusPending(query, direction),
+    windFocusHandoff: route.fromWind && windFocusPending(query, direction),
   };
 }
 
@@ -90,24 +88,6 @@ export function cloudColor(
   value: JsonValue | undefined,
 ): "red" | "purple" | "green" {
   return value === "purple" || value === "green" ? value : "red";
-}
-
-function canEnterCloudDomain(
-  query: WorldQueryApi,
-  entity: Readonly<EntityInstance>,
-  target: { x: number; y: number },
-  direction: Direction,
-): boolean {
-  if (!query.inBounds(target)) return false;
-  // 原版分别读取 terrain 与 object；contact-cover 不应隐藏底层天空移动域。
-  if (
-    !query.allPresencesAt(target).some((presence) =>
-      presence.facts.includes("sky")
-    )
-  )
-    return false;
-  if (movingSupportOccupiedAt(query, entity, target, direction)) return false;
-  return !windAppliesAt(query, target, oppositeDirection(direction));
 }
 
 function activeWindDirectionsAt(

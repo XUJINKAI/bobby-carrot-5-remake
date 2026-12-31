@@ -1,43 +1,68 @@
 import { MapEntityTypeId, type Direction } from "@bobby/model";
 import type { WorldQueryApi } from "../../world/behavior/WorldQueryApi.js";
-import type { EntityInstance } from "../../world/entity/EntityInstance.js";
+import type { CellPosition, EntityInstance } from "../../world/entity/EntityInstance.js";
 
-/** 原版移动平台之间及其与固定障碍之间的占位规则。 */
-export function movingSupportOccupiedAt(
+export type PlatformRouteResult<Route> = Route | "waiting" | null;
+
+/** 依次尝试各载体提供的路线。可通行的备选方向优先于等待。 */
+export function selectPlatformRoute<Route extends { direction: Direction }>(
   query: WorldQueryApi,
   mover: Readonly<EntityInstance>,
-  target: { x: number; y: number },
+  candidates: readonly Route[],
+  domain: "sky" | "water",
+  allowsDirection: (target: CellPosition, direction: Direction) => boolean,
+): PlatformRouteResult<Route> {
+  let waiting = false;
+  for (const candidate of candidates) {
+    const { direction } = candidate;
+    const target = addDirection(mover.anchor, direction);
+    if (!query.inBounds(target)) continue;
+    // 原版分别读取 terrain 与 object，接触层覆盖物下的天空或水域仍参与判定。
+    if (
+      !query.allPresencesAt(target).some((presence) => presence.facts.includes(domain))
+    )
+      continue;
+    if (!allowsDirection(target, direction)) continue;
+    const occupancy = platformOccupancy(query, mover, target, direction);
+    if (occupancy === "clear") return candidate;
+    if (occupancy === "waiting") waiting = true;
+  }
+  return waiting ? "waiting" : null;
+}
+
+function platformOccupancy(
+  query: WorldQueryApi,
+  mover: Readonly<EntityInstance>,
+  target: CellPosition,
   direction: Direction,
-): boolean {
-  return query.presencesAt(target).some((presence) => {
-    if (presence.entityId === mover.id) return false;
+): "clear" | "waiting" | "blocked" {
+  let waiting = false;
+  for (const presence of query.presencesAt(target)) {
+    if (presence.entityId === mover.id) continue;
     const occupant = query.entity(presence.entityId);
-    if (!occupant) return false;
+    if (!occupant) continue;
     if (
       occupant.type === MapEntityTypeId.PLANK ||
       occupant.type === MapEntityTypeId.ICE_BLOCK ||
       occupant.type === MapEntityTypeId.CRUMBLY_ROCK ||
       occupant.type === MapEntityTypeId.FENCE
     )
-      return true;
-    if (
-      occupant.type === MapEntityTypeId.CLOUD ||
-      occupant.type === MapEntityTypeId.LEAF
-    ) {
-      // 同向运行中的载体先作为候选路线交给 World；其持续目的格 reservation
-      // 会阻止后车追入。已经结算停止的载体则在对象规则中直接阻挡。
-      const occupantMotion = query.motionForEntity(occupant.id);
-      return occupant.direction !== direction ||
-        occupantMotion?.status !== "running";
-    }
-    return false;
-  });
+      return "blocked";
+    if (!presence.facts.includes("moving-platform")) continue;
+    if (occupant.direction !== direction || occupant.state?.moving !== true)
+      return "blocked";
+
+    // motion 到达后会先被移除，前车的续行或停止要到 Action 提交后才可见。
+    // 这段时间仍由前车占格，后车保留方向，在下一拍读取已提交的位置。
+    waiting = true;
+  }
+  return waiting ? "waiting" : "clear";
 }
 
-export function addDirection(
-  cell: { x: number; y: number },
+function addDirection(
+  cell: CellPosition,
   direction: Direction,
-): { x: number; y: number } {
+): CellPosition {
   if (direction === "up") return { x: cell.x, y: cell.y - 1 };
   if (direction === "down") return { x: cell.x, y: cell.y + 1 };
   if (direction === "left") return { x: cell.x - 1, y: cell.y };

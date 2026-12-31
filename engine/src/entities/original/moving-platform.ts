@@ -33,7 +33,6 @@ import {
 import {
   leafCurrentAt,
   leafLaunchRoute,
-  leafRouteAwaitsMovingSupportSettlement,
   nextLeafRoute,
 } from "./leaf-movement.js";
 
@@ -127,16 +126,8 @@ export const movingEntityAction: RuntimeActionDefinition = {
           entity,
           directionState(entity.state?.launchDirection),
         );
+    if (route === "waiting") return "running";
     if (!route) {
-      if (
-        !isCloud(entity.type) &&
-        leafRouteAwaitsMovingSupportSettlement(
-          query,
-          entity,
-          directionState(entity.state?.launchDirection),
-        )
-      )
-        return "running";
       return stopMovingEntity(
         entity,
         commands,
