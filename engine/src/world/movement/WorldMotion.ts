@@ -77,8 +77,21 @@ export class WorldMotionStore {
       .map(cloneMotion);
   }
 
+  get hasRunning(): boolean {
+    for (const motion of this.motions.values())
+      if (motion.status === "running") return true;
+    return false;
+  }
+
+  get runningIds(): readonly WorldMotionId[] {
+    return [...this.motions.values()]
+      .filter((motion) => motion.status === "running")
+      .map((motion) => motion.id)
+      .sort((a, b) => a - b);
+  }
+
   get running(): readonly WorldMotion[] {
-    return this.all.filter((motion) => motion.status === "running");
+    return this.runningIds.map((id) => cloneMotion(this.motions.get(id)!));
   }
 
   start(spec: StartWorldMotion): WorldMotion {
@@ -167,7 +180,7 @@ export class WorldMotionStore {
   snapshot(): WorldMotionSnapshot {
     return {
       nextId: this.nextIdValue,
-      motions: this.all.map(cloneMotion),
+      motions: [...this.all],
     };
   }
 

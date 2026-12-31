@@ -14,7 +14,7 @@ import {
   createBuiltinVisualRegistry,
 } from "../../../engine/dist/entities/registry.js";
 import { builtinEngineEnvironment } from "../../../engine/dist/public.js";
-import { FIREBALL_MOVEMENT } from "../../../engine/dist/entities/movement/MovementCadence.js";
+import { MOVEMENT } from "../../../engine/dist/entities/movement/MovementTuning.js";
 
 const factRegistry = builtinEngineEnvironment.facts;
 
@@ -692,7 +692,7 @@ test("Fireball terminal event presents a half-cell move before destruction", () 
         x: 2,
         y: 1,
         direction: "right",
-        data: { durationMs: FIREBALL_MOVEMENT.terminalMs },
+        data: { durationMs: MOVEMENT.fireball.terminalMs },
       },
     }],
     { frame: 0, nowMs: 1000, deltaMs: 0 },
@@ -700,8 +700,8 @@ test("Fireball terminal event presents a half-cell move before destruction", () 
   );
   runtime.update({
     frame: 1,
-    nowMs: 1000 + FIREBALL_MOVEMENT.terminalMs / 2,
-    deltaMs: FIREBALL_MOVEMENT.terminalMs / 2,
+    nowMs: 1000 + MOVEMENT.fireball.terminalMs / 2,
+    deltaMs: MOVEMENT.fireball.terminalMs / 2,
   }, "linear");
   const halfway = runtime.inspectEntity(world, 7).runtime;
   assert.equal(halfway.animation, "fireball-termination");
@@ -710,8 +710,8 @@ test("Fireball terminal event presents a half-cell move before destruction", () 
 
   runtime.update({
     frame: 2,
-    nowMs: 1000 + FIREBALL_MOVEMENT.terminalMs,
-    deltaMs: FIREBALL_MOVEMENT.terminalMs / 2,
+    nowMs: 1000 + MOVEMENT.fireball.terminalMs,
+    deltaMs: MOVEMENT.fireball.terminalMs / 2,
   }, "linear");
   assert.equal(runtime.inspectEntity(world, 7).runtime.offsetX, 0.5);
 });

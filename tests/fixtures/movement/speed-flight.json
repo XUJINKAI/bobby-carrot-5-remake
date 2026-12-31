@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "name": "加速起飞"
+  },
+  "rules": {
+    "win": {
+      "type": "all",
+      "conditions": [
+        {
+          "type": "exit"
+        }
+      ]
+    }
+  },
+  "width": 14,
+  "height": 1,
+  "entities": [
+    {
+      "type": "grass",
+      "x": 0,
+      "y": 0,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 1,
+      "y": 0,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "speed",
+      "x": 2,
+      "y": 0,
+      "direction": "right"
+    },
+    {
+      "type": "grass",
+      "x": 3,
+      "y": 0,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 4,
+      "y": 0,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "ice",
+      "x": 5,
+      "y": 0
+    },
+    {
+      "type": "ice",
+      "x": 6,
+      "y": 0
+    },
+    {
+      "type": "speed",
+      "x": 7,
+      "y": 0,
+      "direction": "left"
+    },
+    {
+      "type": "ice",
+      "x": 8,
+      "y": 0
+    },
+    {
+      "type": "grass",
+      "x": 9,
+      "y": 0,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 10,
+      "y": 0,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 11,
+      "y": 0,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 12,
+      "y": 0,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 13,
+      "y": 0,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "bobby",
+      "x": 0,
+      "y": 0,
+      "stackOrder": 1
+    },
+    {
+      "type": "kite",
+      "x": 1,
+      "y": 0,
+      "stackOrder": 1
+    },
+    {
+      "type": "whirlwind",
+      "x": 3,
+      "y": 0,
+      "stackOrder": 1
+    },
+    {
+      "type": "landing",
+      "x": 10,
+      "y": 0,
+      "stackOrder": 1
+    },
+    {
+      "type": "exit",
+      "x": 13,
+      "y": 0,
+      "stackOrder": 1
+    }
+  ]
+}

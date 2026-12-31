@@ -43,7 +43,7 @@ custom/object/                  扩展 Object Definition 与对应 hook
 mechanics/definitions.ts        稳定查询 façade
 ```
 
-通用能力位于 `mechanics/`。例如 pushable movement transaction 位于 `mechanics/movement/`，Portal Definition 使用 `mechanics/interactions/relocation.ts` 提供的通用重定位能力。
+推动物体由 `mechanism/pipeline/PushMechanism.ts` 提出移动计划。Portal 使用 `CommandQueue.relocate()` 切换位置，由 Bobby 提交出口续步。两种移动都由 World 裁决，见[移动机制合同](../contracts/engine-mechanisms.md)。
 
 避免这种结构：
 

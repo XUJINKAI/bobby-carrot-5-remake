@@ -40,7 +40,10 @@ test("EntityModule 显式组合通用 Mechanism 与对象 Behavior", () => {
 
   const speed = moduleFor(MapEntityTypeId.SPEED);
   assert.deepEqual(bindingIds(speed), ["speed-boost"]);
-  assert.deepEqual(speed.runtimeActions?.map((action) => action.kind), ["speed-run"]);
+  assert.equal(speed.runtimeActions, undefined);
+  assert.equal(ice.runtimeActions, undefined);
+  const bobby = moduleFor(MapEntityTypeId.BOBBY);
+  assert.deepEqual(bobby.runtimeActions.map((action) => action.kind), ["bobby-movement"]);
 
   const cloud = moduleFor(MapEntityTypeId.CLOUD);
   const leaf = moduleFor(MapEntityTypeId.LEAF);
@@ -75,6 +78,5 @@ test("BehaviorRegistry is built from the same builtin EntityModule list", () => 
 test("RuntimeActionRegistry composes core actions with Entity-owned actions", () => {
   const registry = createBuiltinRuntimeActionRegistry();
   assert.equal(registry.require("delay").kind, "delay");
-  assert.equal(registry.require("delayed-move").kind, "delayed-move");
-  assert.equal(registry.require("speed-run").kind, "speed-run");
+  assert.equal(registry.require("bobby-movement").kind, "bobby-movement");
 });

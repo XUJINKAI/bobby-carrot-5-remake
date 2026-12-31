@@ -13,6 +13,7 @@ import type {
   RuntimeActionInstance,
   RuntimeActionSchedulerSnapshot,
   RuntimeActionSpec,
+  RuntimeActionTarget,
 } from "./RuntimeAction.js";
 import type { RuntimeActionRegistry } from "./RuntimeActionRegistry.js";
 
@@ -25,16 +26,31 @@ export class RuntimeActionScheduler {
 
   constructor(private readonly registry: RuntimeActionRegistry) {}
 
+  get activeIds(): readonly RuntimeActionId[] {
+    return [...this.actions.keys()].sort((a, b) => a - b);
+  }
+
   get active(): readonly RuntimeActionInstance[] {
-    return [...this.actions.values()]
-      .sort((a, b) => a.id - b.id)
-      .map((action) => structuredClone(action));
+    return this.activeIds.map((id) => structuredClone(this.actions.get(id)!));
   }
 
   get inputBlocked(): boolean {
     return [...this.actions.values()].some(
       (action) => action.blocksInput === true || action.focus !== undefined,
     );
+  }
+
+  /** 已发出最后一批意图、仅等待结果的 Action 不会继续驱动 owner。 */
+  runningId(ownerEntityId: EntityId, kind: string): RuntimeActionId | undefined {
+    for (const action of this.actions.values()) {
+      if (
+        action.ownerEntityId === ownerEntityId &&
+        action.kind === kind &&
+        !this.settling.has(action.id)
+      )
+        return action.id;
+    }
+    return undefined;
   }
 
   /** owner-scoped lock 只阻塞对应 actor；无 owner 或 focus 仍是 world-level lock。 */
@@ -54,8 +70,16 @@ export class RuntimeActionScheduler {
     return [];
   }
 
-  start(spec: RuntimeActionSpec): RuntimeActionId {
-    this.registry.require(spec.kind);
+  start(spec: RuntimeActionSpec): { id: RuntimeActionId; created: boolean } {
+    const definition = this.registry.require(spec.kind);
+    const state = structuredClone(spec.state ?? {});
+    if (definition.onRepeat && spec.ownerEntityId !== undefined) {
+      const id = this.runningId(spec.ownerEntityId, spec.kind);
+      if (id !== undefined) {
+        definition.onRepeat(this.actions.get(id)!.state, state);
+        return { id, created: false };
+      }
+    }
     const id = this.nextIdValue;
     this.nextIdValue += 1;
     this.actions.set(id, {
@@ -66,9 +90,16 @@ export class RuntimeActionScheduler {
         : {}),
       ...(spec.blocksInput !== undefined ? { blocksInput: spec.blocksInput } : {}),
       ...(spec.focus ? { focus: structuredClone(spec.focus) } : {}),
-      state: structuredClone(spec.state ?? {}),
+      state,
     });
-    return id;
+    return { id, created: true };
+  }
+
+  resolveTarget(target: RuntimeActionTarget): RuntimeActionId | undefined {
+    if (typeof target === "number") return target;
+    if (!this.registry.require(target.kind).onRepeat)
+      throw new Error(`可并存的 RuntimeAction 必须按实例 ID 取消：${target.kind}`);
+    return this.runningId(target.ownerEntityId, target.kind);
   }
 
   cancel(
@@ -122,8 +153,7 @@ export class RuntimeActionScheduler {
   ): RuntimeActionIntentObservation {
     let disposition: RuntimeActionInputDisposition = "retry";
     let stateChanged = false;
-    const ids = [...this.actions.keys()].sort((a, b) => a - b);
-    for (const id of ids) {
+    for (const id of this.activeIds) {
       if (this.settling.has(id)) continue;
       const action = this.actions.get(id);
       if (!action) continue;
@@ -139,20 +169,17 @@ export class RuntimeActionScheduler {
     return { disposition, stateChanged };
   }
 
+  /** 按拍首快照或标记提交的创建顺序推进。轮到某个 ID 时，它可能已被前一批命令取消。 */
   update(
     time: WorldTick,
     query: WorldQueryApi,
     commands: WorldCommandApi,
-    eligibleIds?: readonly RuntimeActionId[],
+    ids: readonly RuntimeActionId[] = this.activeIds,
   ): RuntimeActionIntentRequest[] {
     const requests: RuntimeActionIntentRequest[] = [];
-    const eligible = eligibleIds ? new Set(eligibleIds) : null;
-    const ids = [...this.actions.keys()]
-      .filter((id) => (eligible?.has(id) ?? true) && !this.settling.has(id))
-      .sort((a, b) => a - b);
     for (const id of ids) {
       const action = this.actions.get(id);
-      if (!action) continue;
+      if (!action || this.settling.has(id)) continue;
       const result = this.registry.require(action.kind).update({
         action,
         time,
@@ -209,7 +236,7 @@ export class RuntimeActionScheduler {
   snapshot(): RuntimeActionSchedulerSnapshot {
     return {
       nextId: this.nextIdValue,
-      actions: this.active.map((action) => structuredClone(action)),
+      actions: [...this.active],
       settling: [...this.settling.entries()]
         .sort(([left], [right]) => left - right)
         .map(([actionId, pendingResults]) => ({ actionId, pendingResults })),

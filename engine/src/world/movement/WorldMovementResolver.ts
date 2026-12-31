@@ -29,8 +29,15 @@ import { MovementTransaction } from "./MovementTransaction.js";
 import type { MoveIntent } from "./WorldIntent.js";
 import type {
   PassagePipelineMechanism,
+  PushCandidate,
   PushPipelineMechanism,
 } from "./MovementPipeline.js";
+
+interface PlannedMove {
+  plan: MovementPlan;
+  pushed: PushCandidate | null;
+  participants: { entityId: EntityId; to: CellPosition }[];
+}
 
 /** 一次 semantic move 的通用 planning、passage 与原子提交裁决。 */
 export class WorldMovementResolver {
@@ -47,31 +54,48 @@ export class WorldMovementResolver {
     private readonly push: PushPipelineMechanism,
   ) {}
 
-  /** 运行中的连续移动在抵达前持续占有自己的权威目的格。 */
-  reserveActiveMotionDestinations(transaction: MovementTransaction): void {
-    for (const motion of this.movement.running)
-      transaction.reserveDestination(motion.entityId, motion.to);
-  }
-
-  /**
-   * 同组 intent 先声明目的格，使冲突裁决与 intent 的遍历顺序无关。
-   * 即使其中一个移动后来被地形阻止，两个 actor 同 tick 争用同格仍会一起被拒绝。
-   */
-  reserveIntentDestinations(
+  /** 先确定整组位移归属。即使移动失败，onTouch 也可能启动新的 gameplay 过程。 */
+  resolveGroup(
     intents: readonly MoveIntent[],
-    transaction: MovementTransaction,
-  ): void {
-    for (const intent of intents) {
-      const actor = this.entities.get(intent.actorId);
-      if (!actor) continue;
-      transaction.reserveDestination(
-        actor.id,
-        addDirection(actor.anchor, intent.direction),
-      );
-    }
+    group: MovementTransaction,
+  ): MoveResult[] {
+    for (const motion of this.movement.running)
+      group.reserveDestination(motion.entityId, motion.to);
+    const repeated = duplicates(intents.map((intent) => intent.actorId));
+    const requests = intents.map((intent) =>
+      this.prepare(intent, repeated.has(intent.actorId), group),
+    );
+    const conflicts = duplicates(requests.flatMap((request) =>
+      "plan" in request ? request.participants.map((member) => member.entityId) : [],
+    ));
+    for (const id of repeated) conflicts.add(id);
+
+    // 同一计划中的载体与乘客可以共享目标格。冲突计划不占用独立计划的目的格。
+    const eligible = requests.map((request) => {
+      if (!("plan" in request)) return request;
+      const { plan, participants } = request;
+      if (participants.some((member) => conflicts.has(member.entityId)))
+        return blockedResult(plan.actorId, plan.from, plan.to, plan.direction, "participant-conflict");
+      for (const member of participants)
+        group.reserveDestination(plan.actorId, member.to);
+      return request;
+    });
+    return eligible.map((request) => {
+      if (!("plan" in request)) return request;
+      const { plan, participants, pushed } = request;
+      if (participants.some((member) => !group.canReserveDestination(plan.actorId, member.to)))
+        return blockedResult(plan.actorId, plan.from, plan.to, plan.direction, "destination-conflict");
+      if (plan.passage === "unrestricted")
+        return this.commitMovementPlan(plan, group);
+      return this.resolveStandardPassage(plan, pushed, group);
+    });
   }
 
-  resolve(intent: MoveIntent, group: MovementTransaction): MoveResult {
+  private prepare(
+    intent: MoveIntent,
+    repeated: boolean,
+    group: MovementTransaction,
+  ): PlannedMove | MoveResult {
     const actor = this.entities.get(intent.actorId);
     const missingFrom = actor?.anchor ?? { x: -1, y: -1 };
     if (!actor)
@@ -85,8 +109,9 @@ export class WorldMovementResolver {
 
     const from = { ...actor.anchor };
     const to = addDirection(from, intent.direction);
-    const movement: MovementContext = { from, to, cause: intent.cause };
-    const unavailable = this.unavailableReason(actor, intent, to);
+    const unavailable = repeated
+      ? "participant-conflict"
+      : this.unavailableReason(actor, intent, to);
     if (unavailable)
       return blockedResult(
         actor.id,
@@ -114,27 +139,22 @@ export class WorldMovementResolver {
         behavior.planMovement?.(planningContext),
       ),
     );
-    const planBlocked = this.validatePlan(plan, group);
-    if (planBlocked)
-      return blockedResult(
-        actor.id,
-        from,
-        to,
-        intent.direction,
-        planBlocked,
-      );
-    if (plan.passage === "unrestricted")
-      return this.commitMovementPlan(plan, group);
-
-    return this.resolveStandardPassage(
-      actor,
-      intent,
-      plan,
-      plan.contacts.source,
-      plan.contacts.target,
-      movement,
-      group,
-    );
+    // 先排除已被在途运动占用的计划，避免其同伴或推动物提前占用其它空格。
+    const reason = this.validatePlan(plan, group);
+    if (reason)
+      return blockedResult(actor.id, from, to, intent.direction, reason);
+    const pushed = plan.passage === "standard"
+      ? this.push.propose(actor.id, to, intent.direction, plan.contacts.target)
+      : null;
+    const participants = [{ entityId: actor.id, to }, ...plan.companions];
+    if (pushed) {
+      if (this.movement.motions.forEntity(pushed.entityId)?.status === "running")
+        return blockedResult(actor.id, from, to, intent.direction, "push-busy");
+      if (!group.canReserveDestination(actor.id, pushed.to))
+        return blockedResult(actor.id, from, to, intent.direction, "destination-conflict");
+      participants.push(pushed);
+    }
+    return { plan, pushed, participants };
   }
 
   private unavailableReason(
@@ -155,19 +175,18 @@ export class WorldMovementResolver {
   }
 
   private resolveStandardPassage(
-    actor: EntityInstance,
-    intent: MoveIntent,
     plan: MovementPlan,
-    sourceStack: readonly EntityPresence[],
-    targetStack: readonly EntityPresence[],
-    movement: MovementContext,
+    pushed: PushCandidate | null,
     group: MovementTransaction,
   ): MoveResult {
+    const actor = this.entities.require(plan.actorId);
+    const { source: sourceStack, target: targetStack } = plan.contacts;
+    const movement: MovementContext = { from: plan.from, to: plan.to, cause: plan.cause };
     const local = new MovementTransaction();
     const leave = this.runPassage(
       sourceStack,
       actor,
-      intent.direction,
+      plan.direction,
       local,
       "canLeave",
       movement,
@@ -177,38 +196,28 @@ export class WorldMovementResolver {
         actor.id,
         plan.from,
         plan.to,
-        intent.direction,
+        plan.direction,
         leave.reason ?? "leave-blocked",
       );
 
-    const pushed = this.push.propose(
-      actor.id,
-      plan.to,
-      intent.direction,
-      targetStack,
-    );
-    if (
-      pushed &&
-      (!this.canOccupy(pushed.to, pushed.entityId, group) ||
-        !group.canReserveDestination(pushed.entityId, pushed.to))
-    ) {
-      this.runTouch(targetStack, actor, intent.direction, group.commands, movement);
+    if (pushed && !this.canOccupy(pushed.to, pushed.entityId, group)) {
+      this.runTouch(targetStack, actor, plan.direction, group.commands, movement);
       return blockedResult(
         actor.id,
         plan.from,
         plan.to,
-        intent.direction,
+        plan.direction,
         "push-blocked",
       );
     }
 
     if (!plan.allowUnwalkable && !this.passage.isWalkable(targetStack)) {
-      this.runTouch(targetStack, actor, intent.direction, group.commands, movement);
+      this.runTouch(targetStack, actor, plan.direction, group.commands, movement);
       return blockedResult(
         actor.id,
         plan.from,
         plan.to,
-        intent.direction,
+        plan.direction,
         "void",
       );
     }
@@ -217,18 +226,18 @@ export class WorldMovementResolver {
     const resolution = this.resolveEntry(
       targetStack,
       actor,
-      intent.direction,
+      plan.direction,
       local,
       movement,
       ignoredEntity,
     );
     if (!resolution.passable) {
-      this.runTouch(targetStack, actor, intent.direction, group.commands, movement);
+      this.runTouch(targetStack, actor, plan.direction, group.commands, movement);
       return blockedResult(
         actor.id,
         plan.from,
         plan.to,
-        intent.direction,
+        plan.direction,
         resolution.reason ?? "blocked",
       );
     }
@@ -236,61 +245,36 @@ export class WorldMovementResolver {
     const enter = this.runPassage(
       targetStack,
       actor,
-      intent.direction,
+      plan.direction,
       local,
       "canEnter",
       movement,
       ignoredEntity,
     );
     if (!enter.passable) {
-      this.runTouch(targetStack, actor, intent.direction, group.commands, movement);
+      this.runTouch(targetStack, actor, plan.direction, group.commands, movement);
       return blockedResult(
         actor.id,
         plan.from,
         plan.to,
-        intent.direction,
+        plan.direction,
         enter.reason ?? "blocked",
       );
     }
-    if (pushed && !group.canReserveDestination(pushed.entityId, pushed.to))
-      return blockedResult(
-        actor.id,
-        plan.from,
-        plan.to,
-        intent.direction,
-        "destination-conflict",
-      );
-
     if (pushed)
       local.move(
         pushed.entityId,
         pushed.from,
         pushed.to,
-        intent.direction,
+        plan.direction,
         { type: "push", sourceEntityId: actor.id },
         false,
       );
-    local.move(
-      actor.id,
-      plan.from,
-      plan.to,
-      intent.direction,
-      intent.cause,
-      plan.updateDirection,
-      {
-        ...plan.lifecycle,
-        target: plan.lifecycle.target.filter(
-          (presence) => presence.entityId !== ignoredEntity,
-        ),
-      },
-      plan.timingSourceEntityId,
-    );
-    this.appendCompanions(plan, local);
-    this.reservePlan(plan, group);
-    if (pushed) group.reserveDestination(pushed.entityId, pushed.to);
-    group.absorb(local);
-
-    return movedResult(plan, "passable");
+    if (pushed)
+      plan.lifecycle.target = plan.lifecycle.target.filter(
+        (presence) => presence.entityId !== pushed.entityId,
+      );
+    return this.commitMovementPlan(plan, group, local);
   }
 
   private validatePlan(
@@ -346,8 +330,8 @@ export class WorldMovementResolver {
   private commitMovementPlan(
     plan: MovementPlan,
     group: MovementTransaction,
+    local = new MovementTransaction(),
   ): MoveResult {
-    const local = new MovementTransaction();
     local.move(
       plan.actorId,
       plan.from,
@@ -358,19 +342,9 @@ export class WorldMovementResolver {
       plan.lifecycle,
       plan.timingSourceEntityId,
     );
-    this.appendCompanions(plan, local);
-    this.reservePlan(plan, group);
-    group.absorb(local);
-    return movedResult(plan, plan.reason);
-  }
-
-  private appendCompanions(
-    plan: MovementPlan,
-    transaction: MovementTransaction,
-  ): void {
     for (const companion of plan.companions) {
       const entity = this.entities.require(companion.entityId);
-      transaction.move(
+      local.move(
         entity.id,
         entity.anchor,
         companion.to,
@@ -380,15 +354,8 @@ export class WorldMovementResolver {
         companion.lifecycle,
       );
     }
-  }
-
-  private reservePlan(
-    plan: MovementPlan,
-    transaction: MovementTransaction,
-  ): void {
-    transaction.reserveDestination(plan.actorId, plan.to);
-    for (const companion of plan.companions)
-      transaction.reserveDestination(plan.actorId, companion.to);
+    group.absorb(local);
+    return movedResult(plan, plan.passage === "standard" ? "passable" : plan.reason);
   }
 
   private canOccupy(
@@ -508,6 +475,16 @@ export class WorldMovementResolver {
   }
 }
 
+function duplicates(ids: readonly EntityId[]): Set<EntityId> {
+  const seen = new Set<EntityId>();
+  const repeated = new Set<EntityId>();
+  for (const id of ids) {
+    if (seen.has(id)) repeated.add(id);
+    seen.add(id);
+  }
+  return repeated;
+}
+
 function addDirection(
   cell: CellPosition,
   direction: Direction,
@@ -528,7 +505,8 @@ function blockedResult(
   return {
     actorId,
     moved: false,
-    blocked: true,
+    // 同一参与者收到多次位移请求时，尚未尝试通行。表现与机关只响应实际受阻。
+    blocked: reason !== "participant-conflict",
     from,
     to,
     direction,

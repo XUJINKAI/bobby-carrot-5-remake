@@ -15,6 +15,7 @@ import type {
   EntityModule,
   EntityModuleDefinition,
 } from "../EntityModule.js";
+import { MOVEMENT } from "../movement/MovementTuning.js";
 import {
   originalAmbientAnimationLayer,
   originalModule,
@@ -81,7 +82,7 @@ function gustLayers(direction: Direction, nowMs: number): ImageVisualLayer[] {
   if (!source || source.atlas !== "ta")
     throw new Error(`原版 Windmill 风场缺少 ta.png 帧：${direction}`);
   const vector = directionVector(direction);
-  return Array.from({ length: 3 }, (_, index) => {
+  return Array.from({ length: MOVEMENT.windmill.rangeCells }, (_, index) => {
     const distance = index + 0.5;
     return {
       kind: "image",

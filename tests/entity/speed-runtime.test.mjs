@@ -1,12 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MapEntityTypeId } from "@bobby/model";
-import {
-  DEFAULT_SPEED_CONTINUATION_CELLS,
-} from "../../engine/dist/entities/original/speed.js";
-import {
-  SPEED_MOVEMENT,
-} from "../../engine/dist/entities/movement/MovementCadence.js";
+import { MOVEMENT } from "../../engine/dist/entities/movement/MovementTuning.js";
 import { World } from "../support/engine/World.mjs";
 
 const ground = (x, y) => ({ type: "grass", variant: "ts-10-1", x, y });
@@ -71,8 +66,8 @@ function finishAction(world, startTick = 0, stepMs = 50, limit = 40) {
 
 function assertQuantizedSpeedCadence(cadenceMs, stepMs = 50) {
   assert.ok(
-    Math.abs(cadenceMs - SPEED_MOVEMENT.full.cellMs) <= stepMs / 2 + 0.01,
-    `expected ${cadenceMs}ms to represent the ${SPEED_MOVEMENT.full.cellMs}ms cadence`,
+    Math.abs(cadenceMs - MOVEMENT.speed.cellMs) <= stepMs / 2 + 0.01,
+    `expected ${cadenceMs}ms to represent the ${MOVEMENT.speed.cellMs}ms cadence`,
   );
 }
 
@@ -131,7 +126,7 @@ function measureContinuousSpeedDuration(hz, cellCount) {
 
 test("Speed 在不同 World Hz 下保持 100 格平均 cadence", () => {
   const cellCount = 100;
-  const expectedMs = cellCount * SPEED_MOVEMENT.full.cellMs;
+  const expectedMs = cellCount * MOVEMENT.speed.cellMs;
   for (const hz of [30, 60, 120]) {
     const actualMs = measureContinuousSpeedDuration(hz, cellCount);
     assert.ok(
@@ -327,8 +322,29 @@ test("Speed boost state and observed input belong only to the owning Bobby", () 
   assert.deepEqual(world.entity(other).anchor, { x: 0, y: 1 });
 });
 
-test("Speed exports the original continuation length", () => {
-  assert.equal(DEFAULT_SPEED_CONTINUATION_CELLS, 3);
+test("Speed 默认续行距离为三格", () => {
+  assert.equal(MOVEMENT.speed.continuationCells, 3);
+});
+
+test("Speed 调整快速格时长和续行距离后，最后一格仍使用角色步速", (t) => {
+  const previous = MOVEMENT.speed;
+  t.after(() => {
+    MOVEMENT.speed = previous;
+  });
+  MOVEMENT.speed = { ...previous, cellMs: 200, continuationCells: 5 };
+  const world = straightWorld(9);
+  const actor = actorIds(world)[0];
+  world.entities.require(actor).state = { locomotionMoveMs: 266 };
+  move(world, actor, "right");
+  const durations = [];
+  for (let tick = 0; tick < 40 && world.inputBlocked; tick++) {
+    const result = world.update({ tick, stepMs: 50 });
+    for (const motion of result.motions)
+      durations.push(Math.round(motion.durationMs));
+  }
+  assert.deepEqual(durations, [200, 200, 200, 200, 266]);
+  assert.equal(world.entity(actor).anchor.x, 6);
+  assert.equal(world.inputBlocked, false);
 });
 
 test("Speed hands off on the same tick that the entering motion completes", () => {

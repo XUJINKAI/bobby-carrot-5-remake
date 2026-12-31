@@ -10,7 +10,7 @@ import {
 } from "../../../engine/dist/visual/preview.js";
 import { portal } from "../../../engine/dist/entities/custom/portal.js";
 import { beanCanGrowAt } from "../../../engine/dist/entities/original/terrain-semantics.js";
-import { SHOVEL_ACTION_DURATION_MS } from "../../../engine/dist/entities/original/snow.js";
+import { MOVEMENT } from "../../../engine/dist/entities/movement/MovementTuning.js";
 
 const BLOCKING_TYPES = [
   MapEntityTypeId.WINDMILL,
@@ -114,7 +114,7 @@ test("Snow 铲雪动作锁住原位，结束后清雪并按原方向重新移动
   assert.deepEqual(world.entity(player.id)?.anchor, { x: 0, y: 0 });
   assert.equal(world.actions.isInputBlockedFor(player.id), true);
   assert.equal(started.events.find((event) => event.type === "shovel-started")?.data?.durationMs,
-    SHOVEL_ACTION_DURATION_MS);
+    MOVEMENT.shovel.durationMs);
   assert.equal(move(world, "right").moves[0].passage.reason, "actor-busy");
 
   for (let tick = 1; tick < 32; tick += 1) {
@@ -136,6 +136,68 @@ test("Snow 铲雪动作锁住原位，结束后清雪并按原方向重新移动
   assert.deepEqual(completed.motions[0].cause, { type: "forced" });
   assert.deepEqual(world.entity(player.id)?.anchor, { x: 1, y: 0 });
   assert.equal(world.actions.isInputBlockedFor(player.id), false);
+});
+
+test("铲雪时长同时控制开始事件和交接时刻，清雪后由 Bobby 按原方向重试", (t) => {
+  const previous = MOVEMENT.shovel;
+  t.after(() => {
+    MOVEMENT.shovel = previous;
+  });
+  MOVEMENT.shovel = { durationMs: 150 };
+  const world = new World({
+    schemaVersion: 1,
+    width: 3,
+    height: 1,
+    entities: [
+      ground(0, 0),
+      ground(1, 0),
+      ground(2, 0),
+      bobby(1, 0),
+      { type: MapEntityTypeId.SNOW, x: 0, y: 0 },
+    ],
+  });
+  giveShovel(world);
+  const player = actor(world);
+  const oppositeInput = [{
+    type: "move",
+    actorId: player.id,
+    direction: "right",
+    cause: { type: "player-input" },
+  }];
+  const started = move(world, "left");
+  assert.equal(started.events.find((event) => event.type === "shovel-started").data.durationMs, 150);
+  assert.equal(world.actions.observeIntents(oppositeInput, world.query), "consumed");
+  for (let tick = 1; tick <= 2; tick++) {
+    world.update({ tick, stepMs: 50 });
+    assert.equal(world.query.entityCountMatching({ kind: "type", value: "snow" }), 1);
+  }
+  const cleared = world.update({ tick: 3, stepMs: 50 });
+  assert.deepEqual(cleared.events.map((event) => event.type), ["shovel"]);
+  assert.equal(cleared.moves.length, 0);
+  assert.deepEqual(world.actions.active.map((action) => action.kind), ["bobby-movement"]);
+  assert.equal(world.actions.observeIntents(oppositeInput, world.query), "consumed");
+
+  // 存在清雪已提交、续步尚未裁决的快照。恢复时要重新读取角色和目标格。
+  const pending = world.snapshot();
+  const retry = world.update({ tick: 4, stepMs: 50 });
+  assert.deepEqual(retry.moves.map((step) => step.to), [{ x: 0, y: 0 }]);
+  assert.deepEqual(world.entity(player.id).anchor, { x: 0, y: 0 });
+
+  world.restore(pending);
+  const obstacle = new CommandQueue();
+  obstacle.spawn({ type: MapEntityTypeId.ICE_BLOCK, x: 0, y: 0 });
+  world.committer.commit(obstacle, { worldTick: 3, worldTimeMs: 150 });
+  const blocked = world.update({ tick: 4, stepMs: 50 });
+  assert.deepEqual(blocked.moves.map((step) => step.moved), [false]);
+  assert.deepEqual(world.entity(player.id).anchor, { x: 1, y: 0 });
+  assert.equal(world.isInputBlockedFor(player.id), false);
+
+  world.restore(pending);
+  const moved = new CommandQueue();
+  moved.relocate(player.id, 2, 0);
+  world.committer.commit(moved, { worldTick: 3, worldTimeMs: 150 });
+  assert.equal(world.update({ tick: 4, stepMs: 50 }).moves.length, 0);
+  assert.equal(world.isInputBlockedFor(player.id), false);
 });
 
 test("独立 Snow 清除后生成可走地面，动作进度可从快照恢复", () => {
@@ -340,7 +402,7 @@ test("Portal 在进入中点切换出口并沿进入方向续行一格", () => {
   }
 });
 
-test("Portal 出口前方不可通行时停在出口 Portal", () => {
+test("普通步行进入 Portal，出口受阻时原地停下且不震动", () => {
   const exit = { x: 4, y: 2 };
   const world = portalWorld({
     bobby: { x: 2, y: 1 },
@@ -354,7 +416,9 @@ test("Portal 出口前方不可通行时停在出口 Portal", () => {
   assert.equal(world.movement.motions.forEntity(actor(world).id), undefined);
   assert.equal(result.moves.at(-1)?.moved, false);
   assert.equal(
-    result.events.some((event) => event.type === "forced-movement-impact"),
+    result.events.some((event) =>
+      event.type === "forced-movement-impact" || event.type === "speed-impact"
+    ),
     false,
   );
 });

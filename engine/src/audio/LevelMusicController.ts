@@ -1,4 +1,5 @@
-import { MapEntityTypeId, type MapMusic } from "@bobby/model";
+import type { MapMusic } from "@bobby/model";
+import { drivenMower } from "../entities/player/BobbyState.js";
 import { RuntimeEntityTypeId } from "../entities/runtime-types.js";
 import type { World } from "../world/World.js";
 import type { WorldEvent } from "../world/WorldTypes.js";
@@ -56,11 +57,9 @@ export class LevelMusicController {
       kind: "type",
       value: RuntimeEntityTypeId.TIMED_CHALLENGE,
     }) > 0) this.overrides.set("timed-bonus", "bonus");
-    const mowerMounted = world.query.entitiesWithFact("player").some((actor) => {
-      const mountId = actor.state?.mountId;
-      return typeof mountId === "number" &&
-        world.entity(mountId)?.type === MapEntityTypeId.MOWER;
-    });
+    const mowerMounted = world.query.entitiesWithFact("player").some(
+      (actor) => drivenMower(actor.state, world.query),
+    );
     if (mowerMounted) this.overrides.set("mower", "mow");
     this.outcomeTrack = outcomeTrack(
       world.dead ? "dead" : world.completed ? "won" : "playing",

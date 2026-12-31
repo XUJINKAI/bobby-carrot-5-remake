@@ -1,3 +1,4 @@
+import type { EntityId } from "../entity/EntityInstance.js";
 import type { EntityPresence } from "../spatial/EntityPresence.js";
 import type { EntityMotionRequest } from "./WorldStepResult.js";
 import {
@@ -26,7 +27,11 @@ export interface MovementRuntimeSnapshot {
 
 export interface MovementAdvanceVisitor {
   progressed(motion: WorldMotion): void;
-  marker(motion: WorldMotion, marker: MovementMarkerDefinition): void;
+  marker(
+    motion: WorldMotion,
+    marker: MovementMarkerDefinition,
+    remainingMs: number,
+  ): void;
   completed(motion: WorldMotion): void;
 }
 
@@ -56,6 +61,22 @@ export class MovementRuntime {
 
   get running(): readonly WorldMotion[] {
     return this.motions.running;
+  }
+
+  /** 在写入 anchor 前检查最终请求。载体必须先于乘客启动，才能共享其时间线。 */
+  validateStarts(requests: readonly EntityMotionRequest[]): void {
+    const starting = new Set<EntityId>();
+    const running = (id: EntityId) =>
+      starting.has(id) || this.motions.forEntity(id)?.status === "running";
+    for (const { entityId, cause, timingSourceEntityId } of requests) {
+      if (running(entityId))
+        throw new Error(`Entity ${entityId} 重复启动 WorldMotion`);
+      if (cause.type === "carry" && !running(cause.carrierId))
+        throw new Error(`乘客 ${entityId} 缺少载体运动 ${cause.carrierId}`);
+      if (timingSourceEntityId !== undefined && !running(timingSourceEntityId))
+        throw new Error(`Entity ${entityId} 缺少同步运动 ${timingSourceEntityId}`);
+      starting.add(entityId);
+    }
   }
 
   start(
@@ -91,8 +112,8 @@ export class MovementRuntime {
 
   advance(stepMs: number, visitor: MovementAdvanceVisitor): void {
     const safeStepMs = Math.max(0, Number.isFinite(stepMs) ? stepMs : 0);
-    const ids = this.running.map((motion) => motion.id);
-    for (const id of ids) this.advanceOne(id, safeStepMs, visitor);
+    for (const id of this.motions.runningIds)
+      this.advanceOne(id, safeStepMs, visitor);
   }
 
   interruptEntity(
@@ -160,10 +181,11 @@ export class MovementRuntime {
     const plan = this.plans.get(motionId);
     if (!motion || !plan || motion.status !== "running") return;
 
+    const initialElapsed = motion.elapsedMs;
     const targetElapsed =
       motion.durationMs === 0
         ? 0
-        : Math.min(motion.durationMs, motion.elapsedMs + stepMs);
+        : Math.min(motion.durationMs, initialElapsed + stepMs);
     const targetProgress =
       motion.durationMs === 0 ? 1 : targetElapsed / motion.durationMs;
 
@@ -172,7 +194,13 @@ export class MovementRuntime {
       if (marker.progress > targetProgress) break;
       this.progressTo(motion, marker.progress, visitor);
       plan.nextMarkerIndex += 1;
-      visitor.marker(structuredClone(motion), structuredClone(marker));
+      // 同一拍可以经过多个标记，每次只扣除从本拍起点到当前标记的耗时。
+      const consumedMs = motion.elapsedMs - initialElapsed;
+      visitor.marker(
+        structuredClone(motion),
+        structuredClone(marker),
+        Math.max(0, stepMs - consumedMs),
+      );
       if (
         !this.motions.mutable(motion.id) ||
         motion.status !== "running"

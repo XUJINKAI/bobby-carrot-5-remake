@@ -5,11 +5,11 @@ import type {
   VisualResolveContext,
 } from "../../visual/VisualDefinition.js";
 import { ORIGINAL_GAMEPLAY_IMAGE_IDS } from "../../image/OriginalGameplayImages.js";
-import type { Behavior } from "../../world/behavior/Behavior.js";
 import type {
   EntityModule,
   EntityModuleDefinition,
 } from "../EntityModule.js";
+import { bobbyMovementAction, bobbyMovementPolicy } from "./BobbyMovement.js";
 import { RuntimeEntityTypeId } from "../runtime-types.js";
 import {
   clampProgress,
@@ -17,7 +17,7 @@ import {
 } from "../original/module.js";
 import {
   BOBBY_INVENTORY_FIELDS,
-  bobbyMountId,
+  drivenMower,
   isBobbyFlying,
   readBobbySpeedBoost,
 } from "./BobbyState.js";
@@ -65,44 +65,6 @@ const definition: EntityModuleDefinition = {
   presentation: {
     name: "Bobby",
     renderPass: "standing",
-  },
-};
-
-const bobbyMovementPolicy: Behavior = {
-  id: "bobby-movement-policy",
-  planMovement(context) {
-    const { actor, query, to, target } = context;
-    if (isBobbyFlying(actor.state))
-      return {
-        passage: "unrestricted",
-        lifecycle: {
-          source: [],
-          target: target.filter((presence) =>
-            query.entity(presence.entityId)?.type === MapEntityTypeId.LANDING,
-          ),
-        },
-        reason: "airborne-passage",
-      };
-
-    const relation = bobbyMountId(actor.state);
-    if (relation === null || query.entity(relation)?.type !== MapEntityTypeId.MOWER) {
-      return;
-    }
-    return {
-      // Mower 的重量与机关交互读取完整栈；普通 Bobby 仍使用默认接触栈。
-      contacts: {
-        source: [...query.allPresencesAt(context.from)].reverse(),
-        target: [...query.allPresencesAt(to)].reverse(),
-      },
-      companions: [
-        {
-          entityId: relation,
-          to,
-          cause: { type: "carry", carrierId: actor.id },
-          updateDirection: true,
-        },
-      ],
-    };
   },
 };
 
@@ -162,10 +124,33 @@ const bobbyVisual = {
       });
     }
 
+    // 原版在进入 Whirlwind 的后半格仍绘制普通 Bobby，只通过 aW 分阶段上抬；
+    // 抵达后才切换 b9.png。逆向依据见 docs/reference/runtime-animation.md。
+    if (context.entity.state?.flightTransition === "takeoff") {
+      return composition(context, {
+        asset: BOBBY_VISUAL_ASSETS.move[direction],
+        frameColumns: 8,
+        frameRows: 1,
+        frameIndex: context.runtime?.moving
+          ? resolveWalkingFrame(rawProgress)
+          : BOBBY_STANDING_FRAME,
+      });
+    }
+
+    if (
+      isBobbyFlying(context.entity.state) ||
+      context.entity.state?.flightTransition === "landing"
+    ) {
+      return composition(context, {
+        asset: BOBBY_VISUAL_ASSETS.kite,
+        frameColumns: 4,
+        frameRows: 1,
+        frameIndex: DIRECTION_COLUMN[direction],
+      });
+    }
+
     const iceSlidePose = usesIceSlidePose(context, rawProgress);
-    const mountId = bobbyMountId(context.entity.state);
-    const mount = mountId === null ? undefined : context.query.entity(mountId);
-    if (mount?.type === MapEntityTypeId.MOWER) {
+    if (drivenMower(context.entity.state, context.query)) {
       const accelerated = readBobbySpeedBoost(context.entity.state) !== null;
       // Ice 在移动中点接管后保留载具外观，但冻结 Mower 的两帧震动。
       const row = iceSlidePose
@@ -190,14 +175,18 @@ const bobbyVisual = {
       );
     }
 
-    // 步行进入 Ice 时只播放前半格行走动画，中点后切到固定滑行姿势。
+    // 冰面只接管姿势，加速拖尾与行走、驾驶共用同一份速度状态。
     if (iceSlidePose) {
-      return composition(context, {
-        asset: BOBBY_VISUAL_ASSETS.move[direction],
-        frameColumns: 8,
-        frameRows: 1,
-        frameIndex: BOBBY_ICE_FRAME,
-      });
+      return composition(
+        context,
+        {
+          asset: BOBBY_VISUAL_ASSETS.move[direction],
+          frameColumns: 8,
+          frameRows: 1,
+          frameIndex: BOBBY_ICE_FRAME,
+        },
+        speedTrail(context, direction),
+      );
     }
 
     // Carry is a passive positional movement. The carrier and every carried
@@ -208,31 +197,6 @@ const bobbyVisual = {
         frameColumns: 8,
         frameRows: 1,
         frameIndex: BOBBY_STANDING_FRAME,
-      });
-    }
-
-    // 原版在进入 Whirlwind 的后半格仍绘制普通 Bobby，只通过 aW 分阶段上抬；
-    // 抵达后才切换 b9.png。逆向依据见 docs/reference/runtime-animation.md。
-    if (context.entity.state?.flightTransition === "takeoff") {
-      return composition(context, {
-        asset: BOBBY_VISUAL_ASSETS.move[direction],
-        frameColumns: 8,
-        frameRows: 1,
-        frameIndex: context.runtime?.moving
-          ? resolveWalkingFrame(rawProgress)
-          : BOBBY_STANDING_FRAME,
-      });
-    }
-
-    if (
-      isBobbyFlying(context.entity.state) ||
-      context.entity.state?.flightTransition === "landing"
-    ) {
-      return composition(context, {
-        asset: BOBBY_VISUAL_ASSETS.kite,
-        frameColumns: 4,
-        frameRows: 1,
-        frameIndex: DIRECTION_COLUMN[direction],
       });
     }
 
@@ -278,9 +242,10 @@ const bobbyVisual = {
   },
 };
 
-export const bobby: EntityModule = originalModule(definition, bobbyVisual, [
-  { behavior: bobbyMovementPolicy },
-]);
+export const bobby: EntityModule = {
+  ...originalModule(definition, bobbyVisual, [{ behavior: bobbyMovementPolicy }]),
+  runtimeActions: [bobbyMovementAction],
+};
 
 function usesClimbingPose(
   context: VisualResolveContext,

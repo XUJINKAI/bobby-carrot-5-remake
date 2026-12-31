@@ -10,121 +10,135 @@ import type {
 import {
   accrueActionDeadline,
   consumeActionDeadline,
-  primeDeadlineForHandoff,
 } from "../../world/action/ActionDeadline.js";
-import type { Behavior } from "../../world/behavior/Behavior.js";
+import type { Behavior, BehaviorContext, PassageResult } from "../../world/behavior/Behavior.js";
 import type { WorldCommandApi } from "../../world/behavior/CommandQueue.js";
 import type { WorldQueryApi } from "../../world/behavior/WorldQueryApi.js";
 import type {
   EntityId,
   EntityInstance,
-  EntityState,
 } from "../../world/entity/EntityInstance.js";
-import { createMovingPlatformSupportBehavior } from "../behaviors/moving-platform-support.js";
 import {
-  CLOUD_MOVEMENT,
+  MOVEMENT,
   resolveActionMovementCadenceMs,
-} from "../movement/MovementCadence.js";
+} from "../movement/MovementTuning.js";
+import { isBobbyFlying } from "../player/BobbyState.js";
+import { stopBobbyMovement } from "../player/BobbyMovement.js";
 import {
   consumeWindFocusPending,
   isMatchingCloudParking,
   nextCloudRoute,
 } from "./cloud-movement.js";
 import {
-  hasLeafAutomaticCurrent,
-  leafRouteAwaitsMovingSupportSettlement,
-  leafMovementFor,
+  leafCurrentAt,
+  leafLaunchRoute,
   nextLeafRoute,
-  tideDirectionAt,
 } from "./leaf-movement.js";
-import { oppositeDirection } from "./moving-platform-collision.js";
+import { movingPlatformTimingSource } from "./moving-platform-collision.js";
 
 const MOVING_ENTITY_ACTION = "moving-entity";
 export const MOVING_PLATFORM_SUPPORT_HEIGHT_PX = 12;
 
-/** 原版 Leaf / Cloud 在通用承载规则之上共用同一移动 Action 生命周期。 */
-export const movingPlatformBehavior: Behavior = createMovingPlatformSupportBehavior({
-  onArrive({ actor, self, direction, movement, query, commands }) {
-    if (
-      !direction ||
-      !query.entityHasFact(actor.id, "player") ||
-      self.entity.type !== MapEntityTypeId.LEAF ||
-      self.entity.state?.moving === true ||
-      query.motionForEntity(self.entity.id)?.status === "running"
-    )
-      return;
+type MovingEntityState = {
+  elapsedMs: number;
+  cadenceCarryMs: number;
+  launchDirection: Direction | null;
+};
 
-    const tideDirection = tideDirectionAt(query, self.entity.anchor);
-    if (tideDirection === oppositeDirection(direction)) return;
+/** 进格时平台等待乘客，抵达后携带同一组人。飞过平台的角色仍由飞行过程驱动。 */
+function platformPassengers(query: WorldQueryApi, platform: Readonly<EntityInstance>) {
+  return query.entitiesWithFact("player").filter(
+    (actor) =>
+      actor.anchor.x === platform.anchor.x &&
+      actor.anchor.y === platform.anchor.y &&
+      !isBobbyFlying(actor.state),
+  );
+}
 
-    // 潮流只禁止逆流启动；首格保留 Bobby 的进入方向，后续再尝试随流。
-    const actionActive = self.entity.state?.movingActionActive === true;
-    const movementCadence = leafMovementFor(query, self.entity, direction);
-    const launchDeadlineMs = primeDeadlineForHandoff(
-      movementCadence.cellMs,
-      movement?.motion,
-    );
+function boardingPassage({ actor, self, query }: BehaviorContext): PassageResult {
+  if (!query.entityHasFact(actor.id, "player"))
+    return { passable: false, reason: "moving-entity-collision" };
+  const moving = self.entity.state?.moving === true ||
+    query.motionForEntity(self.entity.id)?.status === "running";
+  return moving
+    ? { passable: false, reason: "moving-entity-in-motion" }
+    : { passable: true, reason: "moving-platform-support" };
+}
+
+export const movingPlatformBehavior: Behavior = {
+  id: "moving-platform-support",
+  planMovement(context) {
+    const { actor, query, to } = context;
+    const timingSourceEntityId = movingPlatformTimingSource(context);
+    return {
+      passage: "unrestricted",
+      lifecycle: { source: [], target: [] },
+      companions: platformPassengers(query, actor).map((passenger) => ({
+        entityId: passenger.id,
+        to,
+        cause: { type: "carry" as const, carrierId: actor.id },
+        updateDirection: false,
+      })),
+      ...(timingSourceEntityId === null ? {} : { timingSourceEntityId }),
+      reason: "moving-platform-passage",
+    };
+  },
+  canEnter: boardingPassage,
+  canLeave({ actor, query }) {
+    return query.entityHasFact(actor.id, "player")
+      ? { passable: true, reason: "leave-moving-platform-support" }
+      : undefined;
+  },
+  onArrive(context) {
+    if (!boardingPassage(context).passable) return;
+    const { actor, self, direction, query, commands } = context;
+    // 搭乘先结束角色续行，荷叶再尝试启动。见 docs/reference/original-passage.md 第 9 节。
+    stopBobbyMovement(commands, actor.id);
+    if (self.entity.type !== MapEntityTypeId.LEAF || !direction) return;
+    const launch = leafLaunchRoute(leafCurrentAt(query, self.entity.anchor), direction);
+    if (!launch) return;
+
     commands.setState(self.entity.id, {
       ...self.entity.state,
       moving: true,
       runtimeStarted: true,
-      movingActionActive: true,
-      launchDirection: direction,
-      ...(actionActive ? { launchDeadlineMs } : {}),
     });
     commands.setDirection(self.entity.id, direction);
-    if (actionActive) return;
     commands.startAction(
-      createMovingEntityAction(
-        self.entity.id,
-        launchDeadlineMs,
-      ),
+      createMovingEntityAction(self.entity.id, launch.movement.cellMs, direction),
     );
   },
   onTick({ self, query, commands }) {
-    if (
-      self.entity.state?.runtimeStarted === true ||
-      !hasAutomaticCurrent(query, self.entity)
-    )
-      return;
+    if (self.entity.state?.runtimeStarted === true) return;
+    const cellMs = automaticMovementMs(query, self.entity);
+    if (cellMs === null) return;
     commands.setState(self.entity.id, {
       ...self.entity.state,
       moving: false,
       runtimeStarted: true,
-      movingActionActive: true,
     });
-    commands.startAction(
-      createMovingEntityAction(
-        self.entity.id,
-        initialMovementMs(query, self.entity),
-      ),
-    );
+    commands.startAction(createMovingEntityAction(self.entity.id, cellMs));
   },
-});
+};
 
 export const movingEntityAction: RuntimeActionDefinition = {
   kind: MOVING_ENTITY_ACTION,
+  onRepeat(state, incoming) {
+    // 堵塞的水流仍在等待。登叶时从抵达点重新计时，首步只尝试登叶方向。
+    Object.assign(state, incoming);
+  },
   update({ action, time, query, commands }) {
     const entityId = action.ownerEntityId;
     if (entityId === undefined) return "complete";
     const entity = query.entity(entityId);
     if (!entity) return "complete";
-    const launchDeadlineMs = finiteStateNumber(
-      entity.state?.launchDeadlineMs,
-    );
-    if (launchDeadlineMs !== null) {
-      // 堵塞的 Tide 会保留 Action；Bobby 抵达时必须以交接点重置
-      // deadline，不能把之前等待障碍的时间带入新方向。
-      action.state.elapsedMs = launchDeadlineMs;
-      commands.setState(
-        entityId,
-        withoutLaunchDeadline(entity.state),
-      );
-    }
+    const state = action.state as MovingEntityState;
     accrueActionDeadline(action, time);
     if (
       query.motionForEntity(entityId)?.status === "running" ||
-      coLocatedPlayerIsMoving(query, entity)
+      platformPassengers(query, entity).some(
+        (actor) => query.motionForEntity(actor.id)?.status === "running",
+      )
     )
       return "running";
 
@@ -133,38 +147,28 @@ export const movingEntityAction: RuntimeActionDefinition = {
 
     const route = isCloud(entity.type)
       ? nextCloudRoute(query, entity)
-      : nextLeafRoute(
-          query,
-          entity,
-          directionState(entity.state?.launchDirection),
-        );
+      : nextLeafRoute(query, entity, state.launchDirection);
+    if (route === "waiting") return "running";
+    if (route && !consumeActionDeadline(action, route.movement.cellMs, time.stepMs / 2))
+      return "running";
+
+    // 首步即使受阻也已尝试过，下次由所在格水流决定方向。
+    state.launchDirection = null;
     if (!route) {
-      if (
-        !isCloud(entity.type) &&
-        leafRouteAwaitsMovingSupportSettlement(
-          query,
-          entity,
-          directionState(entity.state?.launchDirection),
-        )
-      )
-        return "running";
       return stopMovingEntity(
         entity,
         commands,
-        hasAutomaticCurrent(query, entity),
+        automaticMovementMs(query, entity) !== null,
       );
     }
 
-    if (!consumeActionDeadline(action, route.movement.cellMs, time.stepMs / 2))
-      return "running";
     if (entity.direction !== route.direction)
       commands.setDirection(entityId, route.direction);
     const windFocusHandoff = "windFocusHandoff" in route &&
       route.windFocusHandoff;
     commands.setState(entityId, {
-      ...withoutLaunchHandoff(entity.state),
+      ...entity.state,
       moving: true,
-      movingActionActive: true,
       ...(windFocusHandoff ? { windFocusHandoff: route.direction } : {}),
     });
     if (windFocusHandoff)
@@ -194,7 +198,7 @@ export const movingEntityAction: RuntimeActionDefinition = {
     const entityId = action.ownerEntityId;
     const entity = entityId === undefined ? undefined : query.entity(entityId);
     if (!entity) return;
-    const keepAction = hasAutomaticCurrent(query, entity);
+    const keepAction = automaticMovementMs(query, entity) !== null;
     stopMovingEntity(entity, commands, keepAction);
     if (!keepAction) commands.cancelAction(action.id);
   },
@@ -209,6 +213,7 @@ export const movingEntityAction: RuntimeActionDefinition = {
 function createMovingEntityAction(
   ownerEntityId: EntityId,
   initialElapsedMs: number,
+  launchDirection: Direction | null = null,
 ): RuntimeActionSpec {
   return {
     kind: MOVING_ENTITY_ACTION,
@@ -216,36 +221,18 @@ function createMovingEntityAction(
     state: {
       elapsedMs: initialElapsedMs,
       cadenceCarryMs: 0,
-    },
+      launchDirection,
+    } satisfies MovingEntityState,
   };
 }
 
-function initialMovementMs(
+function automaticMovementMs(
   query: WorldQueryApi,
   entity: Readonly<EntityInstance>,
-): number {
+): number | null {
   return isCloud(entity.type)
-    ? CLOUD_MOVEMENT.cellMs
-    : leafMovementFor(query, entity, "down").cellMs;
-}
-
-function hasAutomaticCurrent(
-  query: WorldQueryApi,
-  entity: Readonly<EntityInstance>,
-): boolean {
-  return isCloud(entity.type) || hasLeafAutomaticCurrent(query, entity);
-}
-
-function coLocatedPlayerIsMoving(
-  query: WorldQueryApi,
-  platform: Readonly<EntityInstance>,
-): boolean {
-  return query.entitiesWithFact("player").some(
-    (actor) =>
-      actor.anchor.x === platform.anchor.x &&
-      actor.anchor.y === platform.anchor.y &&
-      query.motionForEntity(actor.id)?.status === "running",
-  );
+    ? MOVEMENT.cloud.cellMs
+    : leafCurrentAt(query, entity.anchor)?.movement.cellMs ?? null;
 }
 
 function stopMovingEntity(
@@ -253,52 +240,11 @@ function stopMovingEntity(
   commands: WorldCommandApi,
   keepAction = false,
 ) {
-  if (
-    entity.state?.moving === true ||
-    entity.state?.movingActionActive !== keepAction ||
-    (!keepAction && entity.state?.launchDirection !== undefined)
-  )
-    commands.setState(entity.id, {
-      ...(keepAction
-        ? withoutLaunchDeadline(entity.state)
-        : withoutLaunchHandoff(entity.state)),
-      moving: false,
-      movingActionActive: keepAction,
-    });
+  if (entity.state?.moving === true)
+    commands.setState(entity.id, { ...entity.state, moving: false });
   return keepAction ? "running" as const : "complete" as const;
-}
-
-function withoutLaunchHandoff(
-  state: Readonly<EntityState> | undefined,
-): EntityState {
-  const next = withoutLaunchDeadline(state);
-  delete next.launchDirection;
-  return next;
-}
-
-function withoutLaunchDeadline(
-  state: Readonly<EntityState> | undefined,
-): EntityState {
-  const next = { ...(state ?? {}) };
-  delete next.launchDeadlineMs;
-  return next;
 }
 
 function isCloud(type: EntityType): boolean {
   return type === MapEntityTypeId.CLOUD;
-}
-
-function directionState(value: unknown): Direction | null {
-  return value === "up" ||
-      value === "down" ||
-      value === "left" ||
-      value === "right"
-    ? value
-    : null;
-}
-
-function finiteStateNumber(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value)
-    ? value
-    : null;
 }

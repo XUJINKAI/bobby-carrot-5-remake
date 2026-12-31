@@ -99,7 +99,8 @@ terrain 允许后，object 按下表判断：
 
 因此，terrain 允许时，豆茎顶端、中段、底座、完整及碎裂木板、空蛋窝 `ts-13-12` 都不额外阻挡 Mower。驾驶经过空蛋窝不会填充它。Dragon 攻击准备帧 `ts-15-9`、`ts-15-10` 也落入原版 object 默认允许分支。
 
-普通 Bobby 有 Gas 时进入 Mower，移动完成后删除该 object 并进入驾驶状态。驾驶进入 Mower Parking `ts-11-1` 后，移动完成时在停车格放回 Mower，将 Bobby 直接移到右侧一格；此处没有再次调用普通通行判定。参见 [MowerRuntime 重建](../../original/reverse-engineering/semantic/MowerRuntime.java)。
+普通 Bobby 有 Gas 时进入 Mower，移动完成后删除该 object 并进入驾驶状态。驾驶进入 Mower Parking `ts-11-1` 后，移动完成时在停车格放回 Mower，将 Bobby 直接移到右侧一格。该落点跳过普通通行判定。
+[原版上车和停车处理](../../original/reverse-engineering/decompiled/up09/a.java#L957-L982) 在这两次交接时都会将加速余量 `aN` 清零。参见 [MowerRuntime 重建](../../original/reverse-engineering/semantic/MowerRuntime.java)。
 
 ## 4. Bean / Beanstalk
 
@@ -215,7 +216,7 @@ terrain 允许后，object 按下表判断：
 
 ### 登叶与续行
 
-- Bobby 刚登上停止且对齐的荷叶时，`H()` 消费 `justMounted` 标记，并按 Bobby 的进入方向尝试启动。
+- Bobby 登叶时先完成[搭乘交接](#bobby-查询与搭乘)，再按进入方向尝试启动。
 - 启动还检查荷叶当前格：不能逆当前潮流或逆瀑布启动；然后检查下一格 terrain / object 与动态实体碰撞。
 - `P()` 在格边界优先尝试沿当前格潮流方向移动；瀑布优先尝试向下。成功规划瀑布向下移动时启用 6px/step，其余普通移动使用 3px/step。
 - 正在漂流的荷叶遇到水流改向时，若水流方向规划失败，还会尝试沿原方向继续；最终没有下一格移动才停止。
@@ -234,9 +235,14 @@ terrain 允许后，object 按下表判断：
 - 普通 3px 子步跳过这项中途检测。格边界的下一格碰撞检查仍然执行。
 - 动态实体按数组顺序更新；像素框检查读取该时刻的其它实体位置。
 
+重制版中，云和荷叶每段沿单轴移动一格。开始移动时，`anchor` 已占用终点格，`WorldMotion.from` 标出碰撞框仍覆盖的起点格。规划下一步时，异向载体会挡住进入这个起点格的路线，同向载体可以共享移动进度。运动结束后起点格恢复通行。
+
+普通版 [40-6](../../custom-maps/original-patch/40/40-6.json) 模拟器实测，按 ↑ ↓ ← ← 后，前云向上转弯停在 `(3, 11)`，后云停在拐角右侧 `(4, 14)`。后云停点已在左风区外，前云离开后也会留在原地。坐标从左上角 `(0, 0)` 起算。
+
 ### Bobby 查询与搭乘
 
-- 玩家格通行函数在 terrain / object 之前寻找目标格 Stopped 且像素完全对齐的 Cloud / Leaf；非驾驶 Bobby 命中时记录搭乘关系并直接允许。
+- 玩家格通行函数在 terrain / object 之前寻找目标格 Stopped 且像素完全对齐的 Cloud / Leaf。非驾驶 Bobby 命中时[记录载体和刚搭乘标记](../../original/reverse-engineering/bytecode/up09/a.javap.txt#L12130-L12165)（`az`、`bh`）并直接允许。
+- [`H()` 偏移 292～351](../../original/reverse-engineering/bytecode/up09/methods/gameplay-H.javap.txt#L154-L186) 先消费 `bh` 并清零加速余量 `aN`，随后才判断载体类型。登云和登叶都结束地面加速，只有荷叶会尝试按登上时的方向启动。云朵由风驱动。
 - 共用像素碰撞 helper 的 Bobby 分支使用 `selfIndex == -1`：将每个动态实体按方向和剩余像素推到本段运动的终点，再与 Bobby 候选矩形比较。它与停止实体搭乘查询是两个入口，应按调用位置区分。
 - 已搭乘时，载体每次像素移动给 Bobby 添加同样的增量。
 

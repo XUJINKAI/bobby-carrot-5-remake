@@ -144,7 +144,29 @@ Behavior 通过纯查询 `MovementPolicy` 描述特殊通行、携带关系与 m
 所有 Level Entity 实例化完成后、正式 gameplay 开始前，World 按稳定 Entity identity
 调用一次 Behavior `onInitialize()`。初始化 hook 仍只能通过 `WorldQueryApi + CommandQueue`
 读写世界；例如 Bobby 开局位于 Speed 时，由 Speed Behavior 在这里建立可进入 Snapshot
-与 Replay 的连续移动 Action。
+与 Replay 的 Bobby 连续移动 Action。
+
+同一角色在运动中反复接触移动地形时，Behavior 只需提交启动请求。
+
+```ts
+commands.startAction(createGroundMovement(actor.id, "right", 266));
+commands.startAction(createGroundMovement(actor.id, "right", 350));
+```
+
+提交后该角色只有一个 `bobby-movement`，入格时长为 350ms。首次请求建立过程，后续请求
+通过 Action 定义的 `onRepeat` 更新状态，保留原有 ID 和输入锁。该定义决定如何处理已消耗的时间。
+Scheduler 以 `ownerEntityId + kind` 匹配仍在运行的实例。正在等待最终结果的实例独立结算。
+缺少 owner 或未声明 `onRepeat` 的 Action 每次启动都创建新实例。
+
+登叶时，Bobby 结束自己的连续移动。
+
+```ts
+commands.cancelAction({ ownerEntityId: actor.id, kind: bobbyMovementAction.kind });
+```
+
+提交时按命令顺序查找该角色正在运行的过程，命中后执行 `onCancel`，清除加速并释放输入锁。
+同一批中先启动的过程也参与匹配。按角色与类型取消仅适用于声明了 `onRepeat` 的过程，
+可并存的过程使用 `commands.cancelAction(action.id)` 指定实例。
 
 Behavior 的 `CommandQueue.relocate()` 用于 Portal 等中点位置切换：它清除 Entity 当前的 `WorldMotion` 并写入新的整数 anchor。切换后的连续移动必须继续产生 semantic intent，以复用正式通行与碰撞裁决。
 

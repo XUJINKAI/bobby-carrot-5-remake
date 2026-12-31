@@ -1,4 +1,4 @@
-import { BOBBY_MOVEMENT } from "../movement/MovementCadence.js";
+import { MOVEMENT } from "../movement/MovementTuning.js";
 
 export interface BobbyLocomotionTiming {
   /** Bobby 完成一次普通整格移动所需的 gameplay 时间。 */
@@ -11,7 +11,7 @@ export interface BobbyLocomotionTimingOverride {
 
 /** Bobby Carrot 5 Remake 的默认普通移动节拍。 */
 export const ORIGINAL_BOBBY_LOCOMOTION_TIMING: BobbyLocomotionTiming = {
-  moveMs: BOBBY_MOVEMENT.normalCellMs,
+  moveMs: MOVEMENT.bobby.cellMs,
 };
 
 export function resolveBobbyLocomotionTiming(

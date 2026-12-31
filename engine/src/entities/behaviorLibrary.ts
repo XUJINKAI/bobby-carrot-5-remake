@@ -3,6 +3,7 @@ import type { Behavior } from "../world/behavior/Behavior.js";
 import { RuntimeEntityTypeId } from "./runtime-types.js";
 import {
   bobbyMountId,
+  drivenMower,
   patchBobbyInventory,
   readBobbyInventory,
   readBobbySpeedBoost,
@@ -11,7 +12,7 @@ import {
 export const collectBehavior: Behavior = {
   id: "collectible",
   onEnter({ actor, self, query, commands }) {
-    if (isRidingMower(actor.state, query)) return;
+    if (drivenMower(actor.state, query)) return;
     commands.destroy(self.entity.id);
     if (self.entity.type === MapEntityTypeId.GOLDEN_CARROT) {
       commands.setGlobal("successfulGoalInteractions", [
@@ -33,7 +34,7 @@ export const collectBehavior: Behavior = {
 export const pickupBehavior: Behavior = {
   id: "pickup",
   onEnter({ actor, self, query, commands }) {
-    if (isRidingMower(actor.state, query)) return;
+    if (drivenMower(actor.state, query)) return;
     const inventory = readBobbyInventory(actor.state);
     switch (self.entity.type) {
       case MapEntityTypeId.GAS:
@@ -109,7 +110,7 @@ export const hazardBehavior: Behavior = {
   id: "hazard",
   onEnter({ actor, self, query, commands }) {
     if (self.entity.state?.active === false) return;
-    if (isRidingMower(actor.state, query)) return;
+    if (drivenMower(actor.state, query)) return;
     commands.downActor(actor.id, "An actor entered a hazard.");
   },
 };
@@ -117,11 +118,11 @@ export const hazardBehavior: Behavior = {
 export const mowableBehavior: Behavior = {
   id: "mowable",
   resolveEntry({ actor, query }) {
-    if (!isRidingMower(actor.state, query)) return;
+    if (!drivenMower(actor.state, query)) return;
     return { result: "pass", reason: "mower-will-clear" };
   },
   onArrive({ actor, self, query, commands }) {
-    if (!isRidingMower(actor.state, query)) return;
+    if (!drivenMower(actor.state, query)) return;
     commands.destroy(self.entity.id);
     commands.emit({
       type: "mow",
@@ -132,14 +133,6 @@ export const mowableBehavior: Behavior = {
     });
   },
 };
-
-export function isRidingMower(
-  state: Parameters<typeof bobbyMountId>[0],
-  query: Parameters<NonNullable<Behavior["onEnter"]>>[0]["query"],
-): boolean {
-  const mountId = bobbyMountId(state);
-  return mountId !== null && query.entity(mountId)?.type === MapEntityTypeId.MOWER;
-}
 
 export const statefulBlockBehavior: Behavior = {
   id: "stateful-block",

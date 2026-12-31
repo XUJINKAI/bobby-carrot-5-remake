@@ -1,4 +1,5 @@
-import type { Direction, JsonValue } from "@bobby/model";
+import { MapEntityTypeId, type Direction, type JsonValue } from "@bobby/model";
+import type { WorldQueryApi } from "../../world/behavior/WorldQueryApi.js";
 import type { EntityFieldDefinition } from "../../world/entity/EntityDefinition.js";
 import type {
   EntityId,
@@ -108,6 +109,12 @@ export function bobbyMountId(state: EntityState | undefined): EntityId | null {
     : null;
 }
 
+export function drivenMower(state: EntityState | undefined, query: Pick<WorldQueryApi, "entity">) {
+  const id = bobbyMountId(state);
+  const vehicle = id === null ? undefined : query.entity(id);
+  return vehicle?.type === MapEntityTypeId.MOWER ? vehicle : undefined;
+}
+
 export function patchBobbyMount(
   state: EntityState | undefined,
   mountId: EntityId | null,
@@ -128,6 +135,8 @@ export function patchBobbyFlight(
   transition: "takeoff" | "landing" | null = null,
 ): EntityState {
   const result: EntityState = { ...(state ?? {}), flying };
+  // 离地后速度由飞行决定。起飞的后半格仍保留入格时的加速状态。
+  if (flying) delete result.speedBoost;
   if (transition === null) delete result.flightTransition;
   else result.flightTransition = transition;
   return result;

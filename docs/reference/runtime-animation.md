@@ -44,7 +44,7 @@ outer loop start
   `82 × 208ms = 17.056s`，原版人工计时约 18s。
 
 长路径人工计时允许约一秒的观察误差。Engine 在
-`engine/src/entities/movement/MovementCadence.ts` 集中维护两档原版速度和两档 Bobby
+`engine/src/entities/movement/MovementTuning.ts` 集中维护两档原版速度和两档 Bobby
 调校速度，并由每种 Entity 的独有配置引用。后续实现不以追平原版设备循环或模拟器调度的
 逐拍误差为目标。
 
@@ -116,6 +116,12 @@ Ice 在移动中点接管角色表现：步行进入时只播放前半格行走�
 驾驶 Mower 进入时始终保留载具外观，中点后冻结 Mower 的两帧震动。连续 Ice 强制移动
 以权威 `WorldMotion` 完成与下一段启动为交接边界，Presentation 到达格末时保持当前移动
 姿势，避免在相邻冰格之间短暂插入站姿。
+
+在 `custom-maps/original-patch/39/39-1.json` 上，模拟器实测 Speed 接 Ice 时 Bobby
+快速滑行，同时保留滑冰姿势和身后的加速拖尾。UP9 普通版 `a.M()` 偏移 771～815、
+高清版偏移 534～565 均在加速移动成功后检查出发格。出发格为 Ice 时设置滑行标记，
+将加速余量重置为 3。因此从最后一块冰面滑出的这一步仍是快速滑行，随后在普通地面
+按 Speed 的余量续行。加速余量耗尽后到达冰面，则沿用普通滑冰规则。
 
 玩家下一次是否能行动、forced movement 何时继续等 gameplay sequencing 由 RuntimeActionScheduler 决定，而不是由 VisualRuntime `isAnimating` 决定。
 
@@ -280,7 +286,7 @@ Engine 因此使用 `416ms/段`；生长 Action 通过累计 elapsed 余量维�
 - Fireball：6px/gameplay step，48px 一格；同距离原版实测校准为约 208ms；
 - Shovel：32 gameplay step 后清除 Snow，约 992ms。
 
-Fireball 的现代实现以 `FIREBALL_MOVEMENT` 统一声明墙钟毫秒：整格移动
+Fireball 的现代实现以 `MOVEMENT.fireball` 统一声明墙钟毫秒：整格移动
 `208ms`、两张 `hud.png` 素材各 `104ms`、障碍边界半格收尾 `104ms`。RuntimeAction
 会把固定 World tick 的舍入余量带到下一格，因此长距离速度在不同 World Hz 下保持一致；
 Visual 直接读取 Presentation 毫秒选择素材帧，不依赖渲染帧数。
@@ -289,7 +295,8 @@ Visual 直接读取 Presentation 毫秒选择素材帧，不依赖渲染帧数�
 第 32 个 gameplay step 清除目标 Snow 并结束铲雪姿势，下一 gameplay step 才按碰撞时保存的
 方向重新执行一次普通移动判定。`b8.png` 的三行按约 186ms 一行循环，而不是在整个动作
 期间只播放一遍；开始移动后立即使用对应方向的普通行走素材。
-Engine 用可快照的 RuntimeAction 推进这段 gameplay，`b8.png` 铲雪动画读取开始事件；
+Engine 在[清雪与重试交接](../decisions/mixed-clock-runtime-actions.md#runtimeaction-policy)时保留可恢复的动作状态，
+铲雪开始时从 `MOVEMENT.shovel.durationMs` 取值，通过事件的 `data.durationMs` 同步给 `b8.png` 铲雪动画。
 原版地图展开的 Snow 下方已有 `ts-8-13` 地面，独立放置的 Snow 清除时生成同款可走地面。
 
 这些换算是根据当前恢复出的控制流与稳态主循环得到的近似真实时间；原版 `System.currentTimeMillis()` 调度、设备执行耗时和 sleep 抖动会让实测存在少量偏差。

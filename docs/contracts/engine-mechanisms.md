@@ -211,6 +211,7 @@ World composition 总是从同一份 `EngineEnvironment` 获得 `EntityRegistry`
 Entity 级 Fact 查询命中 `EntityFacts(entityId)` 或任一当前 `PresenceFacts(presence)`，并按 Entity ID 去重。这适合关卡计数和候选集合；它不能代替格子级查询。格子查询使用该格的 Presence Fact，不把另一部位的 Fact 扩散到这里。Type Index 与 Fact Index 存 Entity ID，Fact Index 是两种投影的并集；格子查询保留当前 Presence 身份。索引结果按 Entity ID 排序，避免移动重插入改变 Replay 顺序。
 
 `WorldQueryApi` 向 Behavior 提供已提交的 Entity state、Fact、Presence 和 Motion 查询。
+同一批命令中的 Action 重复启动由 Scheduler 在提交时处理，见[持续过程合同](engine-api.md#entity--behavior--movementplan--worldmotion--runtimeaction)。
 `presencesAt(cell)`、`hasFactAt()` 与 `hasSelectorAt()` 默认读取最高 `contact-cover` 所在平面及其
 上方的接触栈；`allPresencesAt(cell)` 显式返回完整空间栈，供 Mower 移动等对象特例使用。
 Entity selector 与计数查询读取完整对象集合，供 Goal 可用性和剩余目标统计使用。需要解析
@@ -294,12 +295,12 @@ Fact 查询会影响规则的判断结果；Fact 自身不参与 Behavior dispat
 Pipeline Mechanism 只提出 gameplay policy。World 拥有最终裁决权和提交权：它汇总 actor 的 `MovementPolicy`、Pipeline 提案和目标 Entity hook 的结果，验证边界、busy、目的格预留、多人冲突及参与者一致性，形成权威移动结果，再原子提交所有参与者及命令。
 
 ```text
-语义 MoveIntent
-  → World 检查 Actor、World 状态与基础目的格
-  → Actor Behavior 提出 MovementPolicy
-  → World 校验该基础 policy
-  → standard passage 的固定 Pipeline 阶段提出规则结果
-  → World 汇总并完成所有参与者的最终校验
+同组 MoveIntent
+  → World 检查主体唯一性、可用性与边界
+  → Actor 提出 MovementPolicy，标准通行收集 Push 候选
+  → World 检查全部参与者和目的格预留
+  → 通行与交互裁决
+  → World 校验本批运动的唯一性、载体和时间源
   → 单个 MovementTransaction 原子提交
   → WorldMotion marker、Entity hook、目标与终局规则
 ```
@@ -310,7 +311,7 @@ Pipeline Mechanism 只提出 gameplay policy。World 拥有最终裁决权和提
 
 ```text
 来源移动接触栈 canLeave
-→ Push 候选及目标格可占用性
+→ Push 候选的目标格可占用性
 → 目标移动接触栈的落脚判断
 → 目标移动接触栈 resolveEntry
 → 目标移动接触栈 canEnter 与 blocking 裁决
@@ -332,7 +333,12 @@ Push 的具体行为要求：
 - 失败时继续产生当前约定的阻挡与 `onTouch` 结果，成功时保留 WorldMotion、marker、Replay 和 Undo 语义；
 - Mechanism 不调用 `commands.move()` 绕过 World 的移动裁决，也不先提交箱子再移动 Actor。
 
-`MovementPlan` 是 World 规范化并裁决的结果。Actor 计划形成后，Push Pipeline 提出附带移动者；World 校验整组参与者后提交。
+`MovementPlan` 是 World 规范化并裁决的结果。Actor 计划形成后，Push Pipeline 以纯查询提出附带移动者。
+同一组内每个 Entity 只能参与一次位移，主体、携带的同伴和被推动物都计入，借用运动时间线的来源不计入。
+重复主体先被拒绝，剩余计划中争用同一参与者的请求一起返回 `participant-conflict`。
+这两类请求在通行与 `onTouch` 前退出，返回 `moved: false, blocked: false`，不触发撞击或预留目的格。
+其余计划共同预留目的格后裁决，
+返回结果与输入逐项对应。携带关系要求载体已有进行中的运动或在同批中先于乘客启动。
 
 Pipeline 在 World 的固定阶段调用。相互冲突的 passage 判断或同一参与者位置提案由 World 按确定性规则处理。
 

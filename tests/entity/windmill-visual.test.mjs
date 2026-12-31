@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { MapEntityTypeId } from "@bobby/model";
 import { createBuiltinVisualRegistry } from "../../engine/dist/entities/registry.js";
+import { MOVEMENT } from "../../engine/dist/entities/movement/MovementTuning.js";
 import { VisualRuntime } from "../../engine/dist/visual/VisualRuntime.js";
 import { World } from "../support/engine/World.mjs";
 
@@ -66,6 +67,35 @@ test("开启的 Windmill 从中心沿方向绘制三格同相风场", () => {
       assert.equal(layer.anchor, "center");
       assert.equal(layer.renderPass, "world-effect");
     }
+  }
+});
+
+test("风场调为两格时，风效和云朵起步的边界一致", (t) => {
+  const previous = MOVEMENT.windmill;
+  t.after(() => {
+    MOVEMENT.windmill = previous;
+  });
+  MOVEMENT.windmill = { rangeCells: 2 };
+  for (const x of [2, 3]) {
+    const world = new World({
+      schemaVersion: 1,
+      width: 5,
+      height: 2,
+      entities: [
+        { type: "windmill", x: 0, y: 0, direction: "right" },
+        { type: "wind-switch", x: 0, y: 1, direction: "right", active: true },
+        { type: "starfield", x, y: 0, variant: "empty" },
+        { type: "starfield", x: x + 1, y: 0, variant: "empty" },
+        { type: "cloud", x, y: 0, color: "red", stackOrder: 1 },
+      ],
+    });
+    const runtime = new VisualRuntime(createBuiltinVisualRegistry());
+    runtime.update({ frame: 0, nowMs: 0, deltaMs: 0 }, "linear");
+    const layers = windLayers(runtime.scene(world).worldEffect, world, "right");
+    assert.deepEqual(layers.map((layer) => layer.offsetX), [24, 72]);
+    world.update({ tick: 1, stepMs: 1 });
+    const result = world.update({ tick: 2, stepMs: MOVEMENT.cloud.cellMs });
+    assert.equal(result.motions.length, x === 2 ? 1 : 0);
   }
 });
 

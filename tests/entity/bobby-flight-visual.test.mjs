@@ -15,7 +15,7 @@ function bobbyVisual(options = {}) {
   const entities = createBuiltinEntityRegistry();
   const visuals = createBuiltinVisualRegistry();
   const store = new EntityStore([
-    { type: "grass", variant: "ts-10-1", x: 0, y: 0 },
+    options.terrain ?? { type: "grass", variant: "ts-10-1", x: 0, y: 0 },
     { type: MapEntityTypeId.BOBBY, x: 0, y: 0 },
   ]);
   const spatial = new SpatialIndex(
@@ -49,6 +49,17 @@ test("Bobby glider selects one of four direction columns", () => {
   assert.equal(flight.layers[0].frameColumns, 4);
   assert.equal(flight.layers[0].frameRows, 1);
   assert.equal(flight.layers[0].frameIndex, 0);
+});
+
+test("飞过冰面后半格仍显示风筝和飞行高度", () => {
+  const flight = bobbyVisual({
+    terrain: { type: MapEntityTypeId.ICE, x: 0, y: 0 },
+    state: { flying: true },
+    runtime: { moving: true, progress: 0.75, animation: "flight" },
+  });
+  assert.equal(flight.layers[0].asset, "bobby-kite");
+  assert.equal(flight.layers[0].offsetY, -36);
+  assert.equal(flight.layers.length, 1);
 });
 
 test("Flight 起飞先分阶段上抬普通 Bobby，抵达后切换风筝素材", () => {

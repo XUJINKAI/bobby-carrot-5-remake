@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "name": "加速登云"
+  },
+  "rules": {
+    "win": {
+      "type": "exit"
+    }
+  },
+  "width": 6,
+  "height": 7,
+  "entities": [
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 0,
+      "variant": "small-star"
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 1,
+      "variant": "small-star"
+    },
+    {
+      "type": "cloud-parking",
+      "x": 3,
+      "y": 1,
+      "color": "red",
+      "stackOrder": 1
+    },
+    {
+      "type": "grass",
+      "x": 4,
+      "y": 1,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "exit",
+      "x": 4,
+      "y": 1,
+      "stackOrder": 1
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 2,
+      "variant": "small-star"
+    },
+    {
+      "type": "cloud-parking",
+      "x": 3,
+      "y": 2,
+      "color": "purple",
+      "stackOrder": 1
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 3,
+      "variant": "small-star"
+    },
+    {
+      "type": "speed",
+      "x": 0,
+      "y": 4,
+      "direction": "right"
+    },
+    {
+      "type": "ice",
+      "x": 1,
+      "y": 4
+    },
+    {
+      "type": "wind-switch",
+      "x": 2,
+      "y": 4,
+      "direction": "up",
+      "active": false
+    },
+    {
+      "type": "starfield",
+      "x": 3,
+      "y": 4,
+      "variant": "small-star"
+    },
+    {
+      "type": "cloud",
+      "x": 3,
+      "y": 4,
+      "color": "red",
+      "stackOrder": 1
+    },
+    {
+      "type": "grass",
+      "x": 4,
+      "y": 4,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 5,
+      "y": 4,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 0,
+      "y": 5,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "bobby",
+      "x": 0,
+      "y": 5,
+      "stackOrder": 1
+    },
+    {
+      "type": "windmill",
+      "x": 3,
+      "y": 5,
+      "direction": "up"
+    },
+    {
+      "type": "speed",
+      "x": 0,
+      "y": 6,
+      "direction": "right"
+    },
+    {
+      "type": "starfield",
+      "x": 1,
+      "y": 6,
+      "variant": "small-star"
+    },
+    {
+      "type": "cloud",
+      "x": 1,
+      "y": 6,
+      "color": "green",
+      "stackOrder": 1
+    },
+    {
+      "type": "grass",
+      "x": 2,
+      "y": 6,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 3,
+      "y": 6,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 4,
+      "y": 6,
+      "variant": "ts-6-15"
+    },
+    {
+      "type": "grass",
+      "x": 5,
+      "y": 6,
+      "variant": "ts-6-15"
+    }
+  ]
+}

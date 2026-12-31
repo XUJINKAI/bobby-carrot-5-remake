@@ -117,7 +117,7 @@ test("Action cancellation 的次生命令失败时恢复 Action", () => {
     },
   });
   const world = fixture(registry);
-  const actionId = world.actions.start({ kind: "rollback-cancel" });
+  const { id: actionId } = world.actions.start({ kind: "rollback-cancel" });
   const before = world.actions.snapshot();
   const queue = new CommandQueue();
   queue.cancelAction(actionId);
@@ -125,4 +125,66 @@ test("Action cancellation 的次生命令失败时恢复 Action", () => {
   assert.throws(() => world.committer.commit(queue, clock), /footprint 超出地图/);
   assert.deepEqual(world.actions.snapshot(), before);
   assert.equal(queue.size, 1);
+});
+
+test("同批重复启动按所属角色合并，提交失败时恢复合并前的状态", () => {
+  const registry = new RuntimeActionRegistry();
+  registry.register({
+    kind: "repeat",
+    onRepeat(state, incoming) {
+      state.count += incoming.count;
+    },
+    update: () => "running",
+  });
+  const world = fixture(registry);
+  const queue = new CommandQueue();
+  const spec = { kind: "repeat", ownerEntityId: 2, state: { count: 1 } };
+  queue.startAction(spec);
+  queue.startAction(spec);
+  queue.startAction({ ...spec, ownerEntityId: 1 });
+  const result = world.committer.commit(queue, clock);
+  assert.deepEqual(result.mutations.actionsStarted, [1, 2]);
+  assert.deepEqual(result.deltas.map((delta) => delta.type), ["action-started", "action-started"]);
+  assert.deepEqual(world.actions.active.map((action) => action.state.count), [2, 1]);
+
+  const before = world.actions.snapshot();
+  const invalid = new CommandQueue();
+  invalid.startAction(spec);
+  invalid.spawn({ type: "carrot", x: 2, y: 0 });
+  assert.throws(() => world.committer.commit(invalid, clock), /footprint 超出地图/);
+  assert.deepEqual(world.actions.snapshot(), before);
+});
+
+test("按角色和类型结束同批启动的唯一过程，失败时恢复原过程", () => {
+  const registry = new RuntimeActionRegistry();
+  registry.register({
+    kind: "run",
+    onRepeat() {},
+    update: () => "running",
+    onCancel({ action, commands }) {
+      commands.setState(action.ownerEntityId, { stopped: true });
+    },
+  });
+  registry.register({ kind: "parallel", update: () => "running" });
+  const world = fixture(registry);
+  const target = { kind: "run", ownerEntityId: 2 };
+  const parallel = { kind: "parallel", ownerEntityId: 2 };
+  const queue = new CommandQueue();
+  queue.startAction({ ...target, ownerEntityId: 1 });
+  queue.startAction(parallel);
+  queue.startAction(target);
+  queue.cancelAction(target);
+  queue.cancelAction(target);
+  const result = world.committer.commit(queue, clock);
+  assert.deepEqual(result.mutations.actionsCancelled, [3]);
+  assert.deepEqual(world.actions.active.map((action) => action.id), [1, 2]);
+  assert.equal(world.entities.require(2).state.stopped, true);
+
+  const before = world.actions.snapshot();
+  const invalid = new CommandQueue();
+  invalid.cancelAction({ ...target, ownerEntityId: 1 });
+  invalid.cancelAction(parallel);
+  assert.throws(() => world.committer.commit(invalid, clock), /必须按实例 ID 取消/);
+  assert.deepEqual(world.actions.snapshot(), before);
+  assert.equal(world.entities.require(1).state?.stopped, undefined);
 });

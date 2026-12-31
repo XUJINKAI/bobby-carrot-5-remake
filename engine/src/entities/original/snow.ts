@@ -1,22 +1,30 @@
-import { MapEntityTypeId, type Direction, type JsonValue } from "@bobby/model";
-import type {
-  RuntimeActionDefinition,
-  RuntimeActionSpec,
-} from "../../world/action/RuntimeAction.js";
+import { MapEntityTypeId, type Direction } from "@bobby/model";
+import { accrueActionDeadline } from "../../world/action/ActionDeadline.js";
+import type { RuntimeActionDefinition } from "../../world/action/RuntimeAction.js";
 import type { Behavior } from "../../world/behavior/Behavior.js";
-import type { WorldQueryApi } from "../../world/behavior/WorldQueryApi.js";
+import type { EntityId } from "../../world/entity/EntityInstance.js";
 import type { EntityModule, EntityModuleDefinition } from "../EntityModule.js";
+import { MOVEMENT } from "../movement/MovementTuning.js";
+import {
+  canContinueShoveling,
+  createBobbyMovement,
+  type ShovelRetry,
+} from "../player/BobbyMovement.js";
 import { bobbyMountId, readBobbyInventory } from "../player/BobbyState.js";
 import { RuntimeEntityTypeId } from "../runtime-types.js";
 import { staticEntity, tileCell } from "./module.js";
 
 const SHOVEL_ACTION = "shovel-snow";
-const SHOVEL_MOVE_PHASE = "move";
-const ORIGINAL_GAMEPLAY_STEP_MS = 31;
-export const SHOVEL_ACTION_DURATION_MS = 32 * ORIGINAL_GAMEPLAY_STEP_MS;
+
+type ShovelState = {
+  snowId: EntityId;
+  retry: ShovelRetry;
+  durationMs: number;
+  elapsedMs: number;
+};
 
 const shovelSnow: Behavior = {
-  id: "shovel-snow",
+  id: SHOVEL_ACTION,
   onTouch({ actor, self, direction, query, commands }) {
     if (!query.entityHasFact(actor.id, "player") ||
       bobbyMountId(actor.state) !== null)
@@ -33,13 +41,18 @@ const shovelSnow: Behavior = {
       return;
     }
     if (!direction) return;
-    commands.startAction(createShovelAction(
-      actor.id,
-      self.entity.id,
-      actor.anchor.x,
-      actor.anchor.y,
-      direction,
-    ));
+    const { durationMs } = MOVEMENT.shovel;
+    commands.startAction({
+      kind: SHOVEL_ACTION,
+      ownerEntityId: actor.id,
+      blocksInput: true,
+      state: {
+        snowId: self.entity.id,
+        retry: { kind: "shovel-retry", direction, origin: { ...actor.anchor } },
+        durationMs,
+        elapsedMs: 0,
+      } satisfies ShovelState,
+    });
     commands.setDirection(actor.id, direction);
     commands.emit({
       type: "shovel-started",
@@ -48,7 +61,7 @@ const shovelSnow: Behavior = {
       x: self.presence.cell.x,
       y: self.presence.cell.y,
       direction,
-      data: { durationMs: SHOVEL_ACTION_DURATION_MS },
+      data: { durationMs },
     });
   },
 };
@@ -64,40 +77,19 @@ const shovelAction: RuntimeActionDefinition = {
   update({ action, time, query, commands }) {
     const actorId = action.ownerEntityId;
     const actor = actorId === undefined ? undefined : query.entity(actorId);
-    const originX = integerState(action.state.originX);
-    const originY = integerState(action.state.originY);
-    const direction = directionState(action.state.direction);
-    if (!actor || originX === null || originY === null || !direction ||
-      actor.anchor.x !== originX || actor.anchor.y !== originY ||
-      !readBobbyInventory(actor.state).shovel ||
-      bobbyMountId(actor.state) !== null)
-      return "complete";
-
-    if (action.state.phase === SHOVEL_MOVE_PHASE) {
-      return {
-        status: "complete",
-        intents: [{
-          type: "move",
-          actorId: actor.id,
-          direction,
-          cause: { type: "forced" },
-        }],
-      };
-    }
-
-    const snowId = integerState(action.state.snowId);
-    const snow = snowId === null ? undefined : query.entity(snowId);
+    const { snowId, retry, durationMs } = action.state as ShovelState;
+    if (!actor || !canContinueShoveling(actor, retry)) return "complete";
+    const snow = query.entity(snowId);
     if (!snow || snow.type !== MapEntityTypeId.SNOW) return "complete";
-    const target = adjacentCell(originX, originY, direction);
+    const { origin, direction } = retry;
+    const target = adjacentCell(origin.x, origin.y, direction);
     if (snow.anchor.x !== target.x || snow.anchor.y !== target.y)
       return "complete";
-    const elapsedMs = numberState(action.state.elapsedMs) + time.stepMs;
-    action.state.elapsedMs = elapsedMs;
-    if (elapsedMs + time.stepMs / 2 < SHOVEL_ACTION_DURATION_MS)
+    if (accrueActionDeadline(action, time) + time.stepMs / 2 < durationMs)
       return "running";
 
     commands.destroy(snow.id);
-    if (!hasWalkableGround(query, target.x, target.y))
+    if (!query.allPresencesAt(target).some((presence) => presence.facts.includes("walkable")))
       commands.spawn({
         type: RuntimeEntityTypeId.SHOVEL_CLEARED_GROUND,
         x: target.x,
@@ -111,9 +103,9 @@ const shovelAction: RuntimeActionDefinition = {
       y: target.y,
       direction,
     });
-    // 原版本拍只把 bc 清零并设置 bo；保存方向的 M() 重试发生在下一拍。
-    action.state.phase = SHOVEL_MOVE_PHASE;
-    return "running";
+    // 清雪提交后，Bobby 的单步请求从下一拍开始，按届时的格子状态重新判定通行。
+    commands.startAction(createBobbyMovement(actor.id, retry));
+    return "complete";
   },
 };
 
@@ -134,28 +126,6 @@ export const snow: EntityModule = {
   runtimeActions: [shovelAction],
 };
 
-function createShovelAction(
-  actorId: number,
-  snowId: number,
-  originX: number,
-  originY: number,
-  direction: Direction,
-): RuntimeActionSpec {
-  return {
-    kind: SHOVEL_ACTION,
-    ownerEntityId: actorId,
-    blocksInput: true,
-    state: {
-      snowId,
-      originX,
-      originY,
-      direction,
-      elapsedMs: 0,
-      phase: "clearing",
-    },
-  };
-}
-
 function adjacentCell(x: number, y: number, direction: Direction) {
   switch (direction) {
     case "up":
@@ -167,23 +137,4 @@ function adjacentCell(x: number, y: number, direction: Direction) {
     case "right":
       return { x: x + 1, y };
   }
-}
-
-function hasWalkableGround(query: WorldQueryApi, x: number, y: number): boolean {
-  return query.allPresencesAt({ x, y }).some((presence) =>
-    presence.facts.includes("walkable"),
-  );
-}
-
-function numberState(value: JsonValue | undefined): number {
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
-}
-
-function integerState(value: JsonValue | undefined): number | null {
-  return typeof value === "number" && Number.isInteger(value) ? value : null;
-}
-
-function directionState(value: JsonValue | undefined): Direction | null {
-  return value === "up" || value === "down" ||
-    value === "left" || value === "right" ? value : null;
 }

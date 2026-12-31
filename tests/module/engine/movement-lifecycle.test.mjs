@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { RuntimeActionRegistry } from "../../../engine/dist/world/action/RuntimeActionRegistry.js";
 import { BehaviorRegistry } from "../../../engine/dist/world/behavior/BehaviorRegistry.js";
 import { EntityRegistry } from "../../../engine/dist/world/entity/EntityRegistry.js";
 import { World } from "../../support/engine/World.mjs";
 import { testFactRegistry } from "../../support/engine/testFactRegistry.mjs";
 
-function runtime(onEnter) {
+function runtime(onEnter, { onArrive, onTick, actions } = {}) {
   const entities = new EntityRegistry();
   entities.registerAll([
     { type: "floor", presenceFacts: ["walkable"] },
@@ -17,7 +18,7 @@ function runtime(onEnter) {
     },
   ]);
   const behaviors = new BehaviorRegistry();
-  behaviors.register({ id: "trigger-enter", onEnter });
+  behaviors.register({ id: "trigger-enter", onEnter, onArrive, onTick });
   const world = new World(
     {
       schemaVersion: 1,
@@ -30,7 +31,7 @@ function runtime(onEnter) {
         { type: "trigger", x: 1, y: 0 },
       ],
     },
-    { entities, behaviors, facts: testFactRegistry("trigger"), motionDurationMs: 100 },
+    { entities, behaviors, actions, facts: testFactRegistry("trigger"), motionDurationMs: 100 },
   );
   return { world, actorId: world.query.entitiesWithFact("player")[0].id };
 }
@@ -71,6 +72,122 @@ test("movement interaction marker 在任意 WorldTick 跨过中点时只执行�
 
   world.update({ tick: 1, stepMs: 10 });
   assert.equal(world.query.entitiesWithFact("trigger")[0].state.hits, 1);
+});
+
+test("跨过中点和终点时，两批 Action 分别读取提交结果，按各自的剩余时间推进", () => {
+  const trace = [];
+  const actions = new RuntimeActionRegistry();
+  const probe = (name) => ({ kind: "probe", state: { name } });
+  actions.register({
+    kind: "probe",
+    onRepeat(state, next) {
+      state.name = next.name;
+    },
+    update({ action, time, commands, query }) {
+      const { name } = action.state;
+      trace.push([name, time.tick, time.stepMs, query.global().moves]);
+      if (name === "renewed") {
+        commands.setGlobal("moves", 2);
+        commands.startAction(probe("next"));
+      }
+      if (name === "midpoint") commands.setGlobal("moves", 3);
+      return "complete";
+    },
+  });
+  const { world, actorId } = runtime(
+    ({ actor, commands }) => {
+      commands.startAction({ ...probe("renewed"), ownerEntityId: actor.id });
+      commands.startAction(probe("midpoint"));
+    },
+    {
+      actions,
+      onArrive({ commands }) {
+        commands.startAction(probe("arrival"));
+      },
+      onTick({ query, time }) {
+        trace.push(["tick", time.tick, time.stepMs, query.global().moves]);
+      },
+    },
+  );
+
+  moveRight(world, actorId);
+  world.update({ tick: 0, stepMs: 30 });
+  world.startAction({ ...probe("original"), ownerEntityId: actorId });
+  world.update({ tick: 1, stepMs: 70 });
+  world.update({ tick: 2, stepMs: 10 });
+  assert.deepEqual(trace, [
+    ["tick", 0, 30, 1],
+    ["renewed", 1, 70, 1],
+    ["midpoint", 1, 50, 2],
+    ["arrival", 1, 0, 2],
+    ["tick", 1, 70, 3],
+    ["next", 2, 10, 3],
+    ["tick", 2, 10, 3],
+  ]);
+});
+
+test("先行动作可以在同一拍取消移动标记刚启动的动作", () => {
+  const actions = new RuntimeActionRegistry();
+  actions.register({
+    kind: "pending",
+    onRepeat() {},
+    update() {
+      assert.fail("已取消的动作仍被推进");
+    },
+  });
+  actions.register({
+    kind: "stop",
+    update({ action, commands }) {
+      commands.cancelAction({ kind: "pending", ownerEntityId: action.ownerEntityId });
+      return "complete";
+    },
+  });
+  const { world, actorId } = runtime(({ actor, commands }) => {
+    commands.startAction({ kind: "pending", ownerEntityId: actor.id });
+  }, { actions });
+  moveRight(world, actorId);
+  world.startAction({ kind: "stop", ownerEntityId: actorId });
+  const { mutations } = world.update({ tick: 0, stepMs: 60 });
+  assert.equal(mutations.actionsStarted.length, 1);
+  assert.deepEqual(mutations.actionsCancelled, mutations.actionsStarted);
+  assert.equal(world.actions.active.length, 0);
+});
+
+test("拍首动作和抵达时新建的动作同时移动同一角色时，一起裁决并分别回报", () => {
+  const results = [];
+  const actions = new RuntimeActionRegistry();
+  actions.register({
+    kind: "move",
+    update({ action }) {
+      return {
+        status: "complete",
+        intents: [{
+          type: "move",
+          actorId: action.ownerEntityId,
+          direction: "left",
+          cause: { type: "forced" },
+        }],
+      };
+    },
+    onIntentResult({ action, result }) {
+      results.push([action.id, result.passage.reason]);
+    },
+  });
+  const { world, actorId } = runtime(undefined, {
+    actions,
+    onArrive({ actor, commands }) {
+      commands.startAction({ kind: "move", ownerEntityId: actor.id });
+    },
+  });
+  moveRight(world, actorId);
+  const existing = world.startAction({ kind: "move", ownerEntityId: actorId });
+  const step = world.update({ tick: 0, stepMs: 100 });
+  assert.deepEqual(results, [
+    [existing, "participant-conflict"],
+    [step.mutations.actionsStarted[0], "participant-conflict"],
+  ]);
+  assert.equal(world.entity(actorId).anchor.x, 1);
+  assert.equal(world.actions.active.length, 0);
 });
 
 test("midpoint death 冻结 World pose 并保持 marker 到中断的因果顺序", () => {

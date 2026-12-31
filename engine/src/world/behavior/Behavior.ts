@@ -3,8 +3,8 @@ import type { WorldTick } from "../../time/WorldClock.js";
 import type { GlobalState } from "../GlobalState.js";
 import type {
   RuntimeActionCancelReason,
-  RuntimeActionId,
   RuntimeActionSpec,
+  RuntimeActionTarget,
 } from "../action/RuntimeAction.js";
 import type {
   CellPosition,
@@ -123,7 +123,7 @@ export type BehaviorCommand =
   | { type: "start-action"; action: RuntimeActionSpec }
   | {
       type: "cancel-action";
-      actionId: RuntimeActionId;
+      target: RuntimeActionTarget;
       reason: RuntimeActionCancelReason;
     }
   | { type: "emit"; event: WorldEvent };
