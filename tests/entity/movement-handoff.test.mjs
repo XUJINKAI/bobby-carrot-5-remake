@@ -202,7 +202,7 @@ for (const hz of [30, 60, 120]) {
     assert.equal(result.x, 5);
   });
 
-  // 记录重制版当前的撞击反馈，原版对照按 40-9 的路线分别观察。
+  // 普通版 40-9 实测，持铲时加速滑冰和降落仍有撞击反馈，普通滑冰直接铲雪。
   for (const { name, first, impact } of [
     {
       name: "普通滑冰",
