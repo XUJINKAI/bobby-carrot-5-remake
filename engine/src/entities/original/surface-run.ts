@@ -15,10 +15,9 @@ import type {
   EntityInstance,
 } from "../../world/entity/EntityInstance.js";
 import {
-  ICE_MOVEMENT,
+  MOVEMENT,
   resolveActionMovementCadenceMs,
-  SPEED_MOVEMENT,
-} from "../movement/MovementCadence.js";
+} from "../movement/MovementTuning.js";
 import {
   patchBobbySpeedBoost,
   readBobbySpeedBoost,
@@ -26,7 +25,6 @@ import {
 } from "../player/BobbyState.js";
 
 const SURFACE_RUN = "surface-run";
-export const DEFAULT_SPEED_CONTINUATION_CELLS = 3;
 
 type SurfaceRunState = {
   direction: Direction;
@@ -75,7 +73,7 @@ export function enterRunSurface({
 
   const duration = movement?.motion?.durationMs ?? 0;
   const cadence = movement?.cause.type === "forced" ? movement.cause.cadenceMs : undefined;
-  const slideMs = duration || cadence || ICE_MOVEMENT.normalCellMs;
+  const slideMs = duration || cadence || MOVEMENT.bobby.cellMs;
   // 零时长移动没有可等待的入场 motion，普通滑冰仍需经过首格的滑行间隔。
   const delayMs = surface.kind === "ice" && duration === 0 ? slideMs : 0;
   commands.startAction(createRun(actor.id, direction, slideMs, delayMs));
@@ -84,7 +82,7 @@ export function enterRunSurface({
 function createRun(
   ownerEntityId: EntityId,
   direction: Direction,
-  slideMs: number = ICE_MOVEMENT.normalCellMs,
+  slideMs: number = MOVEMENT.bobby.cellMs,
   delayMs = 0,
 ): RuntimeActionSpec {
   return {
@@ -119,12 +117,12 @@ function nextStep(
   const belt = surface?.kind === "speed";
   const ice = surface?.kind === "ice";
   const available = belt || sameDirectionRequested
-    ? DEFAULT_SPEED_CONTINUATION_CELLS
+    ? MOVEMENT.speed.continuationCells
     : remaining;
   if (!available && !ice) return null;
   const heading = belt ? surface.direction : direction;
   const nextRemaining = ice && available > 0
-    ? DEFAULT_SPEED_CONTINUATION_CELLS
+    ? MOVEMENT.speed.continuationCells
     : Math.max(0, available - 1);
   return {
     direction: heading,
@@ -192,7 +190,7 @@ export const surfaceRunAction: RuntimeActionDefinition = {
       commands.setState(owner.id, patchBobbySpeedBoost(owner.state, step.boost));
 
     const cadenceMs = step.boost?.phase === "full"
-      ? resolveActionMovementCadenceMs(action, SPEED_MOVEMENT.full, time.stepMs)
+      ? resolveActionMovementCadenceMs(action, MOVEMENT.speed, time.stepMs)
       : step.boost ? undefined : state.slideMs;
     return {
       status: "running",
@@ -216,7 +214,7 @@ export const surfaceRunAction: RuntimeActionDefinition = {
     if (ownerId === undefined) return;
     if (result.moved) {
       const duration = query.motionForEntity(ownerId)?.durationMs;
-      action.state.slideMs = duration || ICE_MOVEMENT.normalCellMs;
+      action.state.slideMs = duration || MOVEMENT.bobby.cellMs;
       return;
     }
     if (readBobbySpeedBoost(query.entity(ownerId)?.state))

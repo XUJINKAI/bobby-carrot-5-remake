@@ -10,7 +10,7 @@ import type {
   EntityModule,
   EntityModuleDefinition,
 } from "../EntityModule.js";
-import { BEAN_GROWTH_TIMING } from "../movement/MovementCadence.js";
+import { MOVEMENT } from "../movement/MovementTuning.js";
 import {
   bobbyMountId,
   patchBobbyInventory,
@@ -77,7 +77,7 @@ const beanGrowthAction: RuntimeActionDefinition = {
     const height = Math.max(1, integerState(action.state.height));
     const elapsedMs = numberState(action.state.elapsedMs) + time.stepMs;
     action.state.elapsedMs = elapsedMs;
-    if (elapsedMs + time.stepMs / 2 < BEAN_GROWTH_TIMING.segmentMs)
+    if (elapsedMs + time.stepMs / 2 < MOVEMENT.bean.segmentMs)
       return "running";
 
     const nextY = baseY - height;
@@ -113,7 +113,7 @@ const beanGrowthAction: RuntimeActionDefinition = {
     action.state.height = height + 1;
     action.state.elapsedMs = Math.max(
       0,
-      elapsedMs - BEAN_GROWTH_TIMING.segmentMs,
+      elapsedMs - MOVEMENT.bean.segmentMs,
     );
     return "running";
   },

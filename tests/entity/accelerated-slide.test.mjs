@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  SPEED_MOVEMENT,
-} from "../../engine/dist/entities/movement/MovementCadence.js";
+import { MOVEMENT } from "../../engine/dist/entities/movement/MovementTuning.js";
 import { World } from "../support/engine/World.mjs";
 
 function createRun(tiles) {
@@ -66,7 +64,7 @@ test("加速进入冰面后持续快速滑行，撞停时只结算一次冲击",
     assert.ok(moves.slice(1).every((move) => move.mechanism === "ice"));
     assert.ok(moves.every((move) => move.phase === "full"));
     const elapsed = (tick - moves[0].tick) * 1000 / hz;
-    assert.ok(Math.abs(elapsed - moves.length * SPEED_MOVEMENT.full.cellMs) <= 1000 / hz);
+    assert.ok(Math.abs(elapsed - moves.length * MOVEMENT.speed.cellMs) <= 1000 / hz);
     assert.equal(events.filter((event) => event === "speed-impact").length, 1);
     assert.equal(run.world.entity(run.actorId).anchor.x, 101);
   }

@@ -3,9 +3,7 @@ import assert from "node:assert/strict";
 import { MapEntityTypeId } from "@bobby/model";
 import { RuntimeEntityTypeId } from "../../engine/dist/entities/runtime-types.js";
 import { createBuiltinEntityRegistry } from "../../engine/dist/entities/registry.js";
-import {
-  FIREBALL_MOVEMENT,
-} from "../../engine/dist/entities/movement/MovementCadence.js";
+import { MOVEMENT } from "../../engine/dist/entities/movement/MovementTuning.js";
 import { World } from "../support/engine/World.mjs";
 import { resolveFootprintCells } from "../../engine/dist/world/spatial/Footprint.js";
 
@@ -46,7 +44,7 @@ test("Fireball stops when the target terrain is outside its propagation domain",
   world.update({ tick: 1, stepMs: 1 });
   const terminating = world.update({
     tick: 2,
-    stepMs: FIREBALL_MOVEMENT.cellMs,
+    stepMs: MOVEMENT.fireball.cellMs,
   });
 
   assert.equal(world.query.entitiesMatching({ kind: "type", value: RuntimeEntityTypeId.FIREBALL }).length, 1);
@@ -55,7 +53,7 @@ test("Fireball stops when the target terrain is outside its propagation domain",
   ));
   const result = world.update({
     tick: 3,
-    stepMs: FIREBALL_MOVEMENT.terminalMs,
+    stepMs: MOVEMENT.fireball.terminalMs,
   });
   assert.equal(world.query.entitiesMatching({ kind: "type", value: RuntimeEntityTypeId.FIREBALL }).length, 0);
   assert.ok(result.events.some((event) => event.type === "fireball-impact"));
@@ -91,7 +89,7 @@ test("Fireball 可经过原版传播域中的商店格、Shovel、High Grass 和
     world.update({ tick: 1, stepMs: 1 });
     const result = world.update({
       tick: 2,
-      stepMs: FIREBALL_MOVEMENT.cellMs,
+      stepMs: MOVEMENT.fireball.cellMs,
     });
     assert.deepEqual(world.entity(fireball.id)?.anchor, { x: 1, y: 0 }, type);
     assert.equal(result.events.some((event) => event.type === "fireball-impact"), false, type);
@@ -114,7 +112,7 @@ test("Fireball still impacts Crumbly Rock without a blocker fact", () => {
   world.update({ tick: 1, stepMs: 1 });
   const terminating = world.update({
     tick: 2,
-    stepMs: FIREBALL_MOVEMENT.cellMs,
+    stepMs: MOVEMENT.fireball.cellMs,
   });
 
   assert.equal(world.query.entitiesMatching({ kind: "type", value: RuntimeEntityTypeId.FIREBALL }).length, 1);
@@ -123,7 +121,7 @@ test("Fireball still impacts Crumbly Rock without a blocker fact", () => {
   ));
   const result = world.update({
     tick: 3,
-    stepMs: FIREBALL_MOVEMENT.terminalMs,
+    stepMs: MOVEMENT.fireball.terminalMs,
   });
   assert.equal(world.query.entitiesMatching({ kind: "type", value: RuntimeEntityTypeId.FIREBALL }).length, 0);
   assert.ok(result.events.some((event) => event.type === "fireball-impact"));

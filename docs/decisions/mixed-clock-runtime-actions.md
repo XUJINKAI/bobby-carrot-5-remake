@@ -46,20 +46,16 @@ runtime.timing = {
 ```
 
 `worldHz` / `presentationHz` 只控制两个 clock 如何采样。Entity 的时间参数集中在
-`entities/movement/MovementCadence.ts`；各 Entity / RuntimeAction 读取自己的配置，Flight
+`entities/movement/MovementTuning.ts`；各 Entity / RuntimeAction 读取自己的配置，Flight
 等原版快速对象不会从 Bobby 普通移动配置隐式取值。
 
-四档整格移动基准为：
+调整 `MOVEMENT.speed.cellMs` 控制快速格时长，`continuationCells` 控制未续按时的续行格数。
+最后一格恢复角色的实际步速。Ice 使用入格运动的实际时长，缺少入格时长时才使用 Bobby 默认值。
+割草机与驾驶者共享同一条运动时间线。
 
-```ts
-ORIGINAL_MOVEMENT_CADENCE = { slowCellMs: 416, fastCellMs: 208 };
-BOBBY_MOVEMENT_CADENCE = { normalCellMs: 350, fastCellMs: 175 };
-```
-
-`FIREBALL_MOVEMENT`、`KITE_FLIGHT_MOVEMENT`、`LEAF_MOVEMENT` 等配置从基准值
-派生，并保留各自独有的字段。例如 Fireball 还声明 `frameMs / terminalMs`，Leaf 同时
-声明普通水面与 Waterfall cadence，Ice 声明继承入场 motion。连续 RuntimeAction 是否调用
-`quantizedActionCadenceMs()` 也由对应配置的 `quantizeActionMotion` 明确选择。
+`MOVEMENT.flight`、`MOVEMENT.cloud` 和 `MOVEMENT.leaf` 分别引用原版实测基准。
+`MOVEMENT.fireball` 的帧时长和终止时间由它自己的整格时长折半得到。
+`continuous()` 为逐格续行启用量化，`MOVEMENT.bean` 按生长时间累计。
 
 Presentation 默认可以采用同样的持续时间来保持视觉同步，但 presentation override 不能反向改变 gameplay cadence。
 

@@ -2,9 +2,9 @@ import { MapEntityTypeId, type Direction } from "@bobby/model";
 import type { WorldQueryApi } from "../../world/behavior/WorldQueryApi.js";
 import type { CellPosition, EntityInstance } from "../../world/entity/EntityInstance.js";
 import {
-  LEAF_MOVEMENT,
+  MOVEMENT,
   type ActionMovementCadence,
-} from "../movement/MovementCadence.js";
+} from "../movement/MovementTuning.js";
 import {
   oppositeDirection,
   selectPlatformRoute,
@@ -39,9 +39,9 @@ export function leafCurrentAt(
   for (const presence of query.presencesAt(cell)) {
     const entity = query.entity(presence.entityId);
     if (entity?.type === MapEntityTypeId.WATERFALL)
-      return { direction: "down", movement: LEAF_MOVEMENT.waterfall };
+      return { direction: "down", movement: MOVEMENT.leaf.waterfall };
     if (entity?.type === MapEntityTypeId.TIDE && entity.direction)
-      return { direction: entity.direction, movement: LEAF_MOVEMENT.normal };
+      return { direction: entity.direction, movement: MOVEMENT.leaf.normal };
   }
   return null;
 }
@@ -53,7 +53,7 @@ export function leafLaunchRoute(
   if (current?.direction === oppositeDirection(direction)) return null;
   return current?.direction === direction
     ? current
-    : { direction, movement: LEAF_MOVEMENT.normal };
+    : { direction, movement: MOVEMENT.leaf.normal };
 }
 
 function leafRouteCandidates(
@@ -74,6 +74,6 @@ function leafRouteCandidates(
     entity.direction &&
     entity.direction !== current?.direction
   )
-    routes.push({ direction: entity.direction, movement: LEAF_MOVEMENT.normal });
+    routes.push({ direction: entity.direction, movement: MOVEMENT.leaf.normal });
   return routes;
 }

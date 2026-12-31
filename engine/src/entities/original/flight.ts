@@ -15,9 +15,9 @@ import type {
   EntityModuleDefinition,
 } from "../EntityModule.js";
 import {
-  KITE_FLIGHT_MOVEMENT,
+  MOVEMENT,
   resolveActionMovementCadenceMs,
-} from "../movement/MovementCadence.js";
+} from "../movement/MovementTuning.js";
 import {
   bobbyMountId,
   isBobbyFlying,
@@ -134,7 +134,7 @@ const flightAction: RuntimeActionDefinition = {
 
     if (!consumeActionDeadline(
       action,
-      KITE_FLIGHT_MOVEMENT.cellMs,
+      MOVEMENT.flight.cellMs,
       time.stepMs / 2,
     ))
       return "running";
@@ -152,7 +152,7 @@ const flightAction: RuntimeActionDefinition = {
             mechanism: "flight",
             cadenceMs: resolveActionMovementCadenceMs(
               action,
-              KITE_FLIGHT_MOVEMENT,
+              MOVEMENT.flight,
               time.stepMs,
             ),
           },
@@ -219,7 +219,7 @@ function createFlightAction(ownerEntityId: EntityId): RuntimeActionSpec {
     ownerEntityId,
     blocksInput: true,
     state: {
-      elapsedMs: KITE_FLIGHT_MOVEMENT.cellMs,
+      elapsedMs: MOVEMENT.flight.cellMs,
       cadenceCarryMs: 0,
     },
   };

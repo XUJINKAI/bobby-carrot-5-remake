@@ -3,9 +3,7 @@ import assert from "node:assert/strict";
 import { MapEntityTypeId } from "@bobby/model";
 import { RuntimeEntityTypeId } from "../../engine/dist/entities/runtime-types.js";
 import { DEFAULT_DRAGON_WINDUP_MS } from "../../engine/dist/entities/original/dragon.js";
-import {
-  FIREBALL_MOVEMENT,
-} from "../../engine/dist/entities/movement/MovementCadence.js";
+import { MOVEMENT } from "../../engine/dist/entities/movement/MovementTuning.js";
 import { ICE_MELT_STAGE_MS } from "../../engine/dist/entities/original/ice-block.js";
 import { World } from "../support/engine/World.mjs";
 
@@ -55,7 +53,7 @@ function measureFireballLifetime(hz, cellCount) {
 }
 
 test("Fireball 毫秒配置在不同 World Hz 下保持长距离速度", () => {
-  assert.deepEqual(FIREBALL_MOVEMENT, {
+  assert.deepEqual(MOVEMENT.fireball, {
     cellMs: 208,
     frameMs: 104,
     terminalMs: 104,
@@ -63,8 +61,8 @@ test("Fireball 毫秒配置在不同 World Hz 下保持长距离速度", () => {
   });
   const cellCount = 117;
   const expectedMs =
-    cellCount * FIREBALL_MOVEMENT.cellMs +
-    FIREBALL_MOVEMENT.terminalMs;
+    cellCount * MOVEMENT.fireball.cellMs +
+    MOVEMENT.fireball.terminalMs;
 
   for (const hz of [30, 60, 120]) {
     const actualMs = measureFireballLifetime(hz, cellCount);
@@ -89,7 +87,7 @@ test("Dragon Fireball moves through World cells, melts Ice, and reflects", () =>
   );
   const world = new World(
     { schemaVersion: 1, width: 7, height: 3, entities },
-    { motionDurationMs: FIREBALL_MOVEMENT.cellMs },
+    { motionDurationMs: MOVEMENT.fireball.cellMs },
   );
   const actor = world.query.entitiesWithFact("player")[0];
 
@@ -114,7 +112,7 @@ test("Dragon Fireball moves through World cells, melts Ice, and reflects", () =>
   );
   // Dragon is triggered at the entering motion's midpoint. Only the remainder
   // of that WorldTick belongs to the newly started wind-up Action.
-  const spawned = update(world, 2, FIREBALL_MOVEMENT.cellMs / 2);
+  const spawned = update(world, 2, MOVEMENT.fireball.cellMs / 2);
   assert.ok(spawned.events.some(
     (event) => event.type === "dragon-fireball-spawned",
   ));
@@ -123,7 +121,7 @@ test("Dragon Fireball moves through World cells, melts Ice, and reflects", () =>
   assert.deepEqual(fireball.anchor, { x: 3, y: 0 });
   assert.deepEqual(world.cameraTargets, [fireball.id]);
 
-  const melted = update(world, 3, FIREBALL_MOVEMENT.cellMs);
+  const melted = update(world, 3, MOVEMENT.fireball.cellMs);
   assert.deepEqual(world.entity(fireball.id).anchor, { x: 2, y: 0 });
   const meltingIce = world.query.entitiesMatching({
     kind: "type",
@@ -138,15 +136,15 @@ test("Dragon Fireball moves through World cells, melts Ice, and reflects", () =>
     (event) => event.type === "ice-melting-started",
   ));
 
-  update(world, 4, FIREBALL_MOVEMENT.cellMs);
+  update(world, 4, MOVEMENT.fireball.cellMs);
   assert.deepEqual(world.entity(fireball.id).anchor, { x: 1, y: 0 });
   assert.equal(world.entity(fireball.id).direction, "down");
 
-  update(world, 5, FIREBALL_MOVEMENT.cellMs);
+  update(world, 5, MOVEMENT.fireball.cellMs);
   assert.deepEqual(world.entity(fireball.id).anchor, { x: 1, y: 1 });
   assert.equal(world.entity(meltingIce.id).state.meltStage, 3);
   const remainingMeltMs = ICE_MELT_STAGE_MS * 3 -
-    FIREBALL_MOVEMENT.cellMs * 2;
+    MOVEMENT.fireball.cellMs * 2;
   const finished = update(world, 6, remainingMeltMs);
   assert.equal(world.entity(meltingIce.id), undefined);
   assert.ok(finished.events.some((event) => event.type === "ice-melted"));
@@ -162,7 +160,7 @@ test("Dragon locks the triggering Bobby from Tail entry through Fireball removal
   );
   const world = new World(
     { schemaVersion: 1, width: 7, height: 1, entities },
-    { motionDurationMs: FIREBALL_MOVEMENT.cellMs },
+    { motionDurationMs: MOVEMENT.fireball.cellMs },
   );
   const actor = world.query.entitiesWithFact("player")[0];
 
@@ -188,7 +186,7 @@ test("Dragon locks the triggering Bobby from Tail entry through Fireball removal
   assert.equal(blocked.moves[0].passage.reason, "actor-busy");
 
   update(world, 1, DEFAULT_DRAGON_WINDUP_MS);
-  update(world, 2, FIREBALL_MOVEMENT.cellMs / 2);
+  update(world, 2, MOVEMENT.fireball.cellMs / 2);
   assert.equal(world.isInputBlockedFor(actor.id), true);
   assert.ok(world.cameraTargets.length > 0);
 
@@ -197,7 +195,7 @@ test("Dragon locks the triggering Bobby from Tail entry through Fireball removal
     kind: "type",
     value: RuntimeEntityTypeId.FIREBALL,
   }).length > 0 && tick < 12) {
-    update(world, tick, FIREBALL_MOVEMENT.cellMs);
+    update(world, tick, MOVEMENT.fireball.cellMs);
     tick += 1;
   }
   assert.equal(world.query.entitiesMatching({
@@ -220,11 +218,11 @@ test("more than five Ice Blocks melt independently and survive snapshot restore"
   }
   const world = new World(
     { schemaVersion: 1, width: 2, height: 6, entities },
-    { motionDurationMs: FIREBALL_MOVEMENT.cellMs },
+    { motionDurationMs: MOVEMENT.fireball.cellMs },
   );
 
   update(world, 1, 1);
-  update(world, 2, FIREBALL_MOVEMENT.cellMs);
+  update(world, 2, MOVEMENT.fireball.cellMs);
   const iceBlocks = world.query.entitiesMatching({
     kind: "type",
     value: MapEntityTypeId.ICE_BLOCK,
@@ -273,15 +271,15 @@ test("Fireball impact removes the projectile and releases camera focus", () => {
   });
 
   update(world, 1, 1);
-  const terminating = update(world, 2, FIREBALL_MOVEMENT.cellMs);
+  const terminating = update(world, 2, MOVEMENT.fireball.cellMs);
   assert.equal(world.query.entitiesMatching({ kind: "type", value: RuntimeEntityTypeId.FIREBALL }).length, 1);
   assert.ok(world.cameraTargets.length > 0);
   assert.ok(terminating.events.some(
     (event) => event.type === "fireball-termination-started" &&
-      event.data?.durationMs === FIREBALL_MOVEMENT.terminalMs,
+      event.data?.durationMs === MOVEMENT.fireball.terminalMs,
   ));
   const snapshot = world.snapshot();
-  const impact = update(world, 3, FIREBALL_MOVEMENT.terminalMs);
+  const impact = update(world, 3, MOVEMENT.fireball.terminalMs);
   assert.equal(world.query.entitiesMatching({ kind: "type", value: RuntimeEntityTypeId.FIREBALL }).length, 0);
   assert.deepEqual(world.cameraTargets, []);
   assert.ok(impact.events.some(
@@ -290,7 +288,7 @@ test("Fireball impact removes the projectile and releases camera focus", () => {
   ));
 
   world.restore(snapshot);
-  const restoredImpact = update(world, 3, FIREBALL_MOVEMENT.terminalMs);
+  const restoredImpact = update(world, 3, MOVEMENT.fireball.terminalMs);
   assert.equal(world.query.entitiesMatching({ kind: "type", value: RuntimeEntityTypeId.FIREBALL }).length, 0);
   assert.ok(restoredImpact.events.some(
     (event) => event.type === "fireball-impact" && event.x === 0.5,
@@ -318,9 +316,9 @@ test("Fireball 只按目标地形传播，Snow 与水上的 Plank 均不能提�
       ],
     });
     update(world, 1, 1);
-    update(world, 2, FIREBALL_MOVEMENT.cellMs);
+    update(world, 2, MOVEMENT.fireball.cellMs);
     assert.equal(world.query.entitiesMatching({ kind: "type", value: RuntimeEntityTypeId.FIREBALL }).length, 1);
-    update(world, 3, FIREBALL_MOVEMENT.terminalMs);
+    update(world, 3, MOVEMENT.fireball.terminalMs);
     assert.equal(world.query.entitiesMatching({ kind: "type", value: RuntimeEntityTypeId.FIREBALL }).length, 0);
   }
 });
@@ -339,7 +337,7 @@ test("Fireball 可以经过 Moon 天空地形和普通对象", () => {
   });
   const fireball = world.query.entitiesMatching({ kind: "type", value: RuntimeEntityTypeId.FIREBALL })[0];
   update(world, 1, 1);
-  update(world, 2, FIREBALL_MOVEMENT.cellMs);
+  update(world, 2, MOVEMENT.fireball.cellMs);
   assert.deepEqual(world.entity(fireball.id).anchor, { x: 1, y: 0 });
 });
 
@@ -369,7 +367,7 @@ test("Fireball 按四种 Mirror 语义 variant 反射，并拒绝其余入射方
       );
       const world = new World({ schemaVersion: 1, width: 3, height: 3, entities });
       update(world, 1, 1);
-      update(world, 2, FIREBALL_MOVEMENT.cellMs);
+      update(world, 2, MOVEMENT.fireball.cellMs);
       const fireballs = world.query.entitiesMatching({
         kind: "type",
         value: RuntimeEntityTypeId.FIREBALL,
@@ -381,7 +379,7 @@ test("Fireball 按四种 Mirror 语义 variant 反射，并拒绝其余入射方
           assert.equal(fireballs[0].direction, table[incoming], `${variant}/${incoming}`);
         } else {
           assert.deepEqual(fireballs[0].anchor, start);
-          update(world, 3, FIREBALL_MOVEMENT.terminalMs);
+          update(world, 3, MOVEMENT.fireball.terminalMs);
           assert.equal(world.query.entitiesMatching({
             kind: "type",
             value: RuntimeEntityTypeId.FIREBALL,
@@ -417,7 +415,7 @@ test("Fireball 按两种 LaserMirror variant 双面反射", () => {
       );
       const world = new World({ schemaVersion: 1, width: 3, height: 3, entities });
       update(world, 1, 1);
-      update(world, 2, FIREBALL_MOVEMENT.cellMs);
+      update(world, 2, MOVEMENT.fireball.cellMs);
       const fireball = world.query.entitiesMatching({
         kind: "type",
         value: RuntimeEntityTypeId.FIREBALL,

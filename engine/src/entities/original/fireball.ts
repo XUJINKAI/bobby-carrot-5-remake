@@ -18,9 +18,9 @@ import type {
   EntityModuleDefinition,
 } from "../EntityModule.js";
 import {
-  FIREBALL_MOVEMENT,
+  MOVEMENT,
   resolveActionMovementCadenceMs,
-} from "../movement/MovementCadence.js";
+} from "../movement/MovementTuning.js";
 import { RuntimeEntityTypeId } from "../runtime-types.js";
 import {
   originalModule,
@@ -64,7 +64,7 @@ const fireballAction: RuntimeActionDefinition = {
       accrueActionDeadline(action, time);
       if (!consumeActionDeadline(
         action,
-        FIREBALL_MOVEMENT.terminalMs,
+        MOVEMENT.fireball.terminalMs,
         0,
       )) return "running";
       const direction = fireball.direction ?? "left";
@@ -101,7 +101,7 @@ const fireballAction: RuntimeActionDefinition = {
             mechanism: "fireball",
             cadenceMs: resolveActionMovementCadenceMs(
               action,
-              FIREBALL_MOVEMENT,
+              MOVEMENT.fireball,
               time.stepMs,
             ),
           },
@@ -144,7 +144,7 @@ const base = originalModule(
       const frame =
         Math.floor(
           Math.max(0, context.time?.nowMs ?? 0) /
-            FIREBALL_MOVEMENT.frameMs,
+            MOVEMENT.fireball.frameMs,
         ) % 2;
       return {
         layers: [{
@@ -214,7 +214,7 @@ function beginFireballTermination(
     x: fireball.anchor.x,
     y: fireball.anchor.y,
     direction,
-    data: { durationMs: FIREBALL_MOVEMENT.terminalMs },
+    data: { durationMs: MOVEMENT.fireball.terminalMs },
   });
 }
 

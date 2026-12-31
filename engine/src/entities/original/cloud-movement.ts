@@ -7,9 +7,9 @@ import type { WorldCommandApi } from "../../world/behavior/CommandQueue.js";
 import type { WorldQueryApi } from "../../world/behavior/WorldQueryApi.js";
 import type { EntityInstance } from "../../world/entity/EntityInstance.js";
 import {
-  CLOUD_MOVEMENT,
+  MOVEMENT,
   type ActionMovementCadence,
-} from "../movement/MovementCadence.js";
+} from "../movement/MovementTuning.js";
 import {
   oppositeDirection,
   selectPlatformRoute,
@@ -46,7 +46,7 @@ export function nextCloudRoute(
   const { direction } = route;
   return {
     direction,
-    movement: CLOUD_MOVEMENT,
+    movement: MOVEMENT.cloud,
     windFocusHandoff: route.fromWind && windFocusPending(query, direction),
   };
 }

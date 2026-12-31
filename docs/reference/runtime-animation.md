@@ -44,7 +44,7 @@ outer loop start
   `82 × 208ms = 17.056s`，原版人工计时约 18s。
 
 长路径人工计时允许约一秒的观察误差。Engine 在
-`engine/src/entities/movement/MovementCadence.ts` 集中维护两档原版速度和两档 Bobby
+`engine/src/entities/movement/MovementTuning.ts` 集中维护两档原版速度和两档 Bobby
 调校速度，并由每种 Entity 的独有配置引用。后续实现不以追平原版设备循环或模拟器调度的
 逐拍误差为目标。
 
@@ -286,7 +286,7 @@ Engine 因此使用 `416ms/段`；生长 Action 通过累计 elapsed 余量维�
 - Fireball：6px/gameplay step，48px 一格；同距离原版实测校准为约 208ms；
 - Shovel：32 gameplay step 后清除 Snow，约 992ms。
 
-Fireball 的现代实现以 `FIREBALL_MOVEMENT` 统一声明墙钟毫秒：整格移动
+Fireball 的现代实现以 `MOVEMENT.fireball` 统一声明墙钟毫秒：整格移动
 `208ms`、两张 `hud.png` 素材各 `104ms`、障碍边界半格收尾 `104ms`。RuntimeAction
 会把固定 World tick 的舍入余量带到下一格，因此长距离速度在不同 World Hz 下保持一致；
 Visual 直接读取 Presentation 毫秒选择素材帧，不依赖渲染帧数。

@@ -4,7 +4,7 @@ import { MapEntityTypeId } from "@bobby/model";
 import {
   WIND_CAMERA_FOCUS_DURATION_MS,
 } from "../../engine/dist/entities/original/wind-switch.js";
-import { CLOUD_MOVEMENT } from "../../engine/dist/entities/movement/MovementCadence.js";
+import { MOVEMENT } from "../../engine/dist/entities/movement/MovementTuning.js";
 import { CAMERA_FOLLOW_STEP_MS } from "../../engine/dist/render/Camera.js";
 import { World } from "../support/engine/World.mjs";
 
@@ -141,7 +141,7 @@ test("Camera 抵达 Windmill 前 Cloud 不接受刚开启的风向", () => {
   );
   assert.ok(cloudMotion);
   assert.ok(
-    Math.abs(cloudMotion.durationMs - CLOUD_MOVEMENT.cellMs) <= 0.001,
+    Math.abs(cloudMotion.durationMs - MOVEMENT.cloud.cellMs) <= 0.001,
   );
   tick += 1;
   world.update({ tick, stepMs: ORIGINAL_GAMEPLAY_STEP_MS });
@@ -224,7 +224,7 @@ test("同方向的多个 Windmill 共同获得焦点并分别吹动 Cloud", () =
     world.update({ tick, stepMs: ORIGINAL_GAMEPLAY_STEP_MS });
     tick += 1;
   }
-  const result = world.update({ tick, stepMs: CLOUD_MOVEMENT.cellMs });
+  const result = world.update({ tick, stepMs: MOVEMENT.cloud.cellMs });
   const movingCloudIds = result.motions
     .filter((motion) => clouds.some((cloud) => cloud.id === motion.entityId))
     .map((motion) => motion.entityId)

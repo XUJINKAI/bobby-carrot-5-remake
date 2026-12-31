@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MapEntityTypeId } from "@bobby/model";
-import {
-  CLOUD_MOVEMENT,
-} from "../../../engine/dist/entities/movement/MovementCadence.js";
+import { MOVEMENT } from "../../../engine/dist/entities/movement/MovementTuning.js";
 import { World } from "../../support/engine/World.mjs";
 
 function move(world, actorId, direction) {
@@ -78,7 +76,7 @@ function measureCloudDuration(hz, cellCount) {
 
 test("Cloud 在不同 World Hz 下保持 100 格平均 cadence", () => {
   const cellCount = 100;
-  const expectedMs = cellCount * CLOUD_MOVEMENT.cellMs;
+  const expectedMs = cellCount * MOVEMENT.cloud.cellMs;
   for (const hz of [30, 60, 120]) {
     const actualMs = measureCloudDuration(hz, cellCount);
     assert.ok(
@@ -107,13 +105,13 @@ test("Leaf carries co-located Bobby without creating a mount relation", () => {
 
   assert.equal(move(world, actor.id, "right").moves[0].moved, true);
   assert.equal(world.entity(actor.id).state?.mountId, undefined);
-  const drift = world.update({ tick: 1, stepMs: CLOUD_MOVEMENT.cellMs });
+  const drift = world.update({ tick: 1, stepMs: MOVEMENT.cloud.cellMs });
   assert.equal(drift.motions.length, 2);
   assert.deepEqual(world.entity(leaf.id).anchor, { x: 2, y: 0 });
   assert.deepEqual(world.entity(actor.id).anchor, { x: 2, y: 0 });
   assert.equal(world.entity(actor.id).state?.mountId, undefined);
 
-  world.update({ tick: 2, stepMs: CLOUD_MOVEMENT.cellMs });
+  world.update({ tick: 2, stepMs: MOVEMENT.cloud.cellMs });
   assert.equal(world.entity(leaf.id).state.moving, false);
   assert.equal(world.actions.active.length, 0);
   assert.equal(move(world, actor.id, "right").moves[0].moved, true);
@@ -171,11 +169,11 @@ test("Wind drives a Cloud through sky and matching Parking stops it", () => {
   world.update({ tick: 1, stepMs: 1 });
   const cloud = world.query.entitiesMatching({ kind: "type", value: MapEntityTypeId.CLOUD })[0] ??
     world.query.entitiesWithFact("moving-platform")[0];
-  world.update({ tick: 2, stepMs: CLOUD_MOVEMENT.cellMs });
+  world.update({ tick: 2, stepMs: MOVEMENT.cloud.cellMs });
   assert.deepEqual(world.entity(cloud.id).anchor, { x: 2, y: 0 });
-  world.update({ tick: 3, stepMs: CLOUD_MOVEMENT.cellMs });
+  world.update({ tick: 3, stepMs: MOVEMENT.cloud.cellMs });
   assert.deepEqual(world.entity(cloud.id).anchor, { x: 3, y: 0 });
-  world.update({ tick: 4, stepMs: CLOUD_MOVEMENT.cellMs });
+  world.update({ tick: 4, stepMs: MOVEMENT.cloud.cellMs });
   assert.equal(world.entity(cloud.id).state.moving, false);
 });
 
@@ -286,9 +284,9 @@ test("Leaf 被 Tide 堵塞的等待时间不影响 Bobby 抵达时的交接", ()
 
   world.update({ tick: 0, stepMs: 1 });
   for (let tick = 1; tick <= 5; tick += 1)
-    world.update({ tick, stepMs: CLOUD_MOVEMENT.cellMs });
+    world.update({ tick, stepMs: MOVEMENT.cloud.cellMs });
   assert.ok(
-    world.actions.active[0].state.elapsedMs > CLOUD_MOVEMENT.cellMs,
+    world.actions.active[0].state.elapsedMs > MOVEMENT.cloud.cellMs,
     "应先覆盖 Tide 受阻时保留 Action 并累计 deadline 的场景",
   );
 

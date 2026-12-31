@@ -22,9 +22,9 @@ import type {
 } from "../../world/entity/EntityInstance.js";
 import { createMovingPlatformSupportBehavior } from "../behaviors/moving-platform-support.js";
 import {
-  CLOUD_MOVEMENT,
+  MOVEMENT,
   resolveActionMovementCadenceMs,
-} from "../movement/MovementCadence.js";
+} from "../movement/MovementTuning.js";
 import {
   consumeWindFocusPending,
   isMatchingCloudParking,
@@ -205,7 +205,7 @@ function automaticMovementMs(
   entity: Readonly<EntityInstance>,
 ): number | null {
   return isCloud(entity.type)
-    ? CLOUD_MOVEMENT.cellMs
+    ? MOVEMENT.cloud.cellMs
     : leafCurrentAt(query, entity.anchor)?.movement.cellMs ?? null;
 }
 

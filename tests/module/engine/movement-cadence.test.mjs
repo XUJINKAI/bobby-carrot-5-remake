@@ -1,82 +1,38 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  BEAN_GROWTH_TIMING,
-  BOBBY_MOVEMENT,
-  BOBBY_MOVEMENT_CADENCE,
-  CLOUD_MOVEMENT,
-  FIREBALL_MOVEMENT,
-  ICE_MOVEMENT,
-  KITE_FLIGHT_MOVEMENT,
-  LEAF_MOVEMENT,
-  MOWER_MOVEMENT,
-  ORIGINAL_MOVEMENT_CADENCE,
-  SPEED_MOVEMENT,
+  MOVEMENT,
   resolveActionMovementCadenceMs,
-} from "../../../engine/dist/entities/movement/MovementCadence.js";
+} from "../../../engine/dist/entities/movement/MovementTuning.js";
 
-test("MovementCadence 集中声明四档基准与各 Entity 的独有配置", () => {
-  assert.deepEqual(ORIGINAL_MOVEMENT_CADENCE, {
-    slowCellMs: 416,
-    fastCellMs: 208,
-  });
-  assert.deepEqual(BOBBY_MOVEMENT_CADENCE, {
-    normalCellMs: 350,
-    fastCellMs: 175,
-  });
-
-  assert.deepEqual(BOBBY_MOVEMENT, {
-    normalCellMs: 350,
-    speedShoesCellMs: 175,
-    quantizeActionMotion: false,
-  });
-  assert.deepEqual(MOWER_MOVEMENT, {
-    normalCellMs: 350,
-    speedCellMs: 175,
-    quantizeActionMotion: false,
-  });
-  assert.deepEqual(ICE_MOVEMENT, {
-    normalCellMs: 350,
-    fastCellMs: 175,
-    inheritsEnteringMotion: true,
-    quantizeActionMotion: false,
-  });
-  assert.deepEqual(SPEED_MOVEMENT, {
-    full: { cellMs: 175, quantizeActionMotion: true },
-    normalRunoutCellMs: 350,
-  });
-  assert.deepEqual(CLOUD_MOVEMENT, {
-    cellMs: 416,
-    quantizeActionMotion: true,
-  });
-  assert.deepEqual(LEAF_MOVEMENT, {
-    normal: { cellMs: 416, quantizeActionMotion: true },
-    waterfall: { cellMs: 208, quantizeActionMotion: true },
-  });
-  assert.deepEqual(KITE_FLIGHT_MOVEMENT, {
-    cellMs: 208,
-    quantizeActionMotion: true,
-  });
-  assert.deepEqual(FIREBALL_MOVEMENT, {
-    cellMs: 208,
-    frameMs: 104,
-    terminalMs: 104,
-    quantizeActionMotion: true,
-  });
-  assert.deepEqual(BEAN_GROWTH_TIMING, {
-    segmentMs: 416,
-    quantizeActionMotion: false,
+test("移动参数保留各对象的独立调节点和原版实测基准", () => {
+  assert.deepEqual(MOVEMENT, {
+    bobby: { cellMs: 350 },
+    speed: { cellMs: 175, quantizeActionMotion: true, continuationCells: 3 },
+    flight: { cellMs: 208, quantizeActionMotion: true },
+    cloud: { cellMs: 416, quantizeActionMotion: true },
+    leaf: {
+      normal: { cellMs: 416, quantizeActionMotion: true },
+      waterfall: { cellMs: 208, quantizeActionMotion: true },
+    },
+    fireball: {
+      cellMs: 208,
+      frameMs: 104,
+      terminalMs: 104,
+      quantizeActionMotion: true,
+    },
+    bean: { segmentMs: 416 },
   });
 });
 
 test("启用量化的 Entity 在不同 World Hz 下连续 100 段只保留一拍内误差", () => {
   const movements = [
-    SPEED_MOVEMENT.full,
-    CLOUD_MOVEMENT,
-    LEAF_MOVEMENT.normal,
-    LEAF_MOVEMENT.waterfall,
-    KITE_FLIGHT_MOVEMENT,
-    FIREBALL_MOVEMENT,
+    MOVEMENT.speed,
+    MOVEMENT.cloud,
+    MOVEMENT.leaf.normal,
+    MOVEMENT.leaf.waterfall,
+    MOVEMENT.flight,
+    MOVEMENT.fireball,
   ];
 
   for (const movement of movements) {

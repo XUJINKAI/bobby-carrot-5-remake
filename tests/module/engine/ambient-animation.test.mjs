@@ -2,9 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { MapEntityTypeId } from "@bobby/model";
 import { RuntimeEntityTypeId } from "../../../engine/dist/entities/runtime-types.js";
-import {
-  FIREBALL_MOVEMENT,
-} from "../../../engine/dist/entities/movement/MovementCadence.js";
+import { MOVEMENT } from "../../../engine/dist/entities/movement/MovementTuning.js";
 import {
   createBuiltinEntityRegistry,
   createBuiltinVisualRegistry,
@@ -152,15 +150,15 @@ test("Fireball 使用 hud.png 的两张 28px 原版帧", () => {
   const first = resolveAt(RuntimeEntityTypeId.FIREBALL, 0);
   const beforeSecond = resolveAt(
     RuntimeEntityTypeId.FIREBALL,
-    FIREBALL_MOVEMENT.frameMs - 0.001,
+    MOVEMENT.fireball.frameMs - 0.001,
   );
   const second = resolveAt(
     RuntimeEntityTypeId.FIREBALL,
-    FIREBALL_MOVEMENT.frameMs,
+    MOVEMENT.fireball.frameMs,
   );
   const looped = resolveAt(
     RuntimeEntityTypeId.FIREBALL,
-    FIREBALL_MOVEMENT.frameMs * 2,
+    MOVEMENT.fireball.frameMs * 2,
   );
   assert.deepEqual(first, {
     kind: "image",
